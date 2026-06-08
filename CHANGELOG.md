@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.0] - 2026-06-09
+
+### Added
+
+- 首页 "Things I do" 新增 **声文记** 条目：外链到 https://shengwenji.com/（`target="_blank"` 新标签页打开），一个把博客转成带配图的精华逐字稿的应用，配 `IconArticle` 图标。
+- "Things I do" 条目支持技术栈标签：新增 `Stack` 组件渲染 mono 风格小标签（适配 light/dark），声文记标注 `React` `Go`，Flashcards 标注 `React`；标签缩进到与标题文字对齐（`md:pl-12`）。
+- **`npm run cb` 一键新建博客** — 新增 `scripts/create-blog.mjs` 交互式脚手架：询问 slug / title / summary，按本地日期写好 frontmatter 生成 `content/blog/<slug>.mdx`（已存在则不覆盖），并自动用 Typora 打开（macOS）。依赖 `prompts@^2.4.2`。
+
 ## [0.3.1] - 2026-05-28
 
 ### Changed
