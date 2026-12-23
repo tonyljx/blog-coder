@@ -83,7 +83,7 @@ export const mdxComponents: MDXComponents = {
   h1: ({ className, ...props }) => (
     <h2
       className={cn(
-        "mt-10 scroll-mt-10 text-2xl leading-snug font-semibold tracking-tight",
+        "mt-8 scroll-mt-10 text-xl leading-snug font-semibold tracking-tight",
         className,
       )}
       {...props}
@@ -92,7 +92,7 @@ export const mdxComponents: MDXComponents = {
   h2: ({ className, ...props }) => (
     <h2
       className={cn(
-        "mt-10 scroll-mt-10 text-2xl leading-snug font-semibold tracking-tight",
+        "mt-8 scroll-mt-10 text-xl leading-snug font-semibold tracking-tight",
         className,
       )}
       {...props}
@@ -101,7 +101,7 @@ export const mdxComponents: MDXComponents = {
   h3: ({ className, ...props }) => (
     <h3
       className={cn(
-        "mt-6 scroll-mt-10 text-lg leading-snug font-semibold tracking-tight",
+        "mt-4 scroll-mt-10 text-base leading-snug font-semibold",
         className,
       )}
       {...props}
@@ -177,7 +177,7 @@ export const mdxComponents: MDXComponents = {
     return (
       <pre
         className={cn(
-          "border-border overflow-x-auto rounded-lg border bg-[var(--shiki-background)] p-4 text-sm leading-6",
+          "border-border overflow-x-auto rounded-lg border bg-[var(--shiki-background)] p-4 text-[0.8125rem] leading-[1.7]",
           className,
         )}
         {...props}
@@ -225,7 +225,7 @@ export function MdxContent({ children }: { children: ReactNode }) {
   return (
     <div
       data-mdx-content
-      className="flex flex-col gap-5 text-[1.0625rem] leading-[1.8] [&_li>:is(ul,ol)]:mt-1.5 [&>:first-child]:mt-0 [&>hr+*]:mt-0"
+      className="flex flex-col gap-4 text-[0.9375rem] leading-[1.75] [&_li>:is(ul,ol)]:mt-1.5 [&>:first-child]:mt-0 [&>hr+*]:mt-0"
     >
       {children}
     </div>

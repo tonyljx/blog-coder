@@ -20,7 +20,6 @@
 ## 功能
 
 - **主页**：自我介绍、最近 5 篇文章、Things I do、工具与技术栈、Work with me。
-- **文章结构条**：标题下的细线按顺序画出一篇文章的文字、代码和图表，长度对应字数，竖线是小标题。由 `app/lib/content/post-map.ts` 从正文算出。
 - **博客**：`/blog` 列表页 + `/blog/:slug` 详情页。文章通过服务端 `loader` 加载，未知 slug 会返回 404。
 - **代码块**：Markdown 代码围栏通过 Shiki 高亮，Mermaid 图和代码都跟随 light/dark 主题。
 - **导航**：当前路由加深加粗；`/inspiration` 是可搜索的短笔记，Tweets 目前为占位页。

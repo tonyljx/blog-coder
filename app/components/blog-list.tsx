@@ -1,8 +1,6 @@
 import { Link } from "react-router";
-import { mapSize } from "~/lib/content/post-map";
 import type { PostSummary } from "~/lib/content/post-summary";
 import { PostDate } from "./post-date";
-import { PostMap } from "./post-map";
 import { Row } from "./row";
 import { TagList } from "./tags";
 
@@ -14,10 +12,8 @@ export const BlogList = ({
   /** Adds each post's summary and tags. */
   tagPath?: (tag: string) => string;
 }) => {
-  const longest = Math.max(1, ...posts.map((post) => mapSize(post.segments)));
-
   return (
-    <ul className={tagPath ? "flex flex-col gap-9" : "flex flex-col gap-5"}>
+    <ul className={tagPath ? "flex flex-col gap-9" : "flex flex-col gap-4"}>
       {posts.map((post) => (
         <Row key={post.slug} label={<PostDate value={post.publishedAt} />}>
           <Link to={`/blog/${post.slug}`} viewTransition className="group block">
@@ -29,14 +25,9 @@ export const BlogList = ({
                 {post.summary}
               </span>
             ) : null}
-            <PostMap
-              className={tagPath ? "mt-3" : "mt-1.5"}
-              scale={mapSize(post.segments) / longest}
-              segments={post.segments}
-            />
           </Link>
           {tagPath ? (
-            <TagList className="mt-2" tagPath={tagPath} tags={post.tags} />
+            <TagList className="mt-2.5" tagPath={tagPath} tags={post.tags} />
           ) : null}
         </Row>
       ))}

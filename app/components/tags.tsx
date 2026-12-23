@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import type { ContentTag, ContentTagSummary } from "~/lib/content/content-types";
 import { cn } from "~/lib/utils";
 
-/** One line of topics above a list. The active one is marked like the navbar. */
+/** The topics above a list, as buttons. The active one is filled. */
 export function TagFilter({
   activeTag,
   className,
@@ -21,7 +21,7 @@ export function TagFilter({
 
   return (
     <nav aria-label={label} className={className}>
-      <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+      <ul className="flex flex-wrap gap-2 text-sm">
         <li>
           <FilterLink isActive={!activeTag} to={tagPath()}>
             All
@@ -31,7 +31,7 @@ export function TagFilter({
           <li key={tag.key}>
             <FilterLink isActive={activeTag === tag.key} to={tagPath(tag.key)}>
               {tag.label}
-              <span className="text-muted-foreground ml-1.5 font-mono text-xs font-normal tabular-nums">
+              <span className="ml-1.5 font-mono text-xs tabular-nums opacity-70">
                 {tag.count}
               </span>
             </FilterLink>
@@ -57,10 +57,10 @@ function FilterLink({
       preventScrollReset
       aria-current={isActive ? "true" : undefined}
       className={cn(
-        "inline-block py-1 transition-colors",
+        "inline-block rounded-md border px-2.5 py-1 transition-colors",
         isActive
-          ? "text-foreground font-medium"
-          : "text-muted-foreground hover:text-foreground",
+          ? "border-primary bg-primary text-primary-foreground"
+          : "border-input hover:border-link hover:bg-link/8 hover:text-link",
       )}
     >
       {children}
@@ -68,7 +68,7 @@ function FilterLink({
   );
 }
 
-/** The topics attached to a single entry. */
+/** The topics attached to a single entry, each a link to its other entries. */
 export function TagList({
   className,
   tagPath,
@@ -84,7 +84,7 @@ export function TagList({
     <ul
       aria-label="Tags"
       className={cn(
-        "text-muted-foreground flex flex-wrap gap-x-3 gap-y-1 text-[0.8125rem]",
+        "flex flex-wrap gap-1.5 text-[0.8125rem] leading-5",
         className,
       )}
     >
@@ -92,7 +92,7 @@ export function TagList({
         <li key={tag.key}>
           <Link
             to={tagPath(tag.key)}
-            className="hover:text-foreground inline-block py-0.5 transition-colors"
+            className="bg-link/10 text-link hover:bg-link/20 inline-block rounded-md px-2 py-0.5 transition-colors"
           >
             #{tag.label}
           </Link>

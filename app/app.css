@@ -69,14 +69,11 @@ html[data-vt-type="theme"]::view-transition-new(root) {
     "Noto Sans CJK SC", "Noto Sans SC", ui-sans-serif, system-ui, sans-serif;
   --font-geist-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
 
-  /* Navy ink, blue links; the map colours mark code and diagrams in a post. */
+  /* Navy ink; blue marks anything that can be clicked. */
   --theme-bg: #ffffff;
   --foreground: #1a2433;
   --muted-foreground: #5b6675;
   --link: #0a6c94;
-  --map-text: #ccd4dd;
-  --map-code: #17a5cc;
-  --map-diagram: #1fb37f;
 
   --background: var(--theme-bg);
   --card: #ffffff;
@@ -116,9 +113,6 @@ html[data-vt-type="theme"]::view-transition-new(root) {
   --color-primary: var(--primary);
   --color-theme-bg: var(--theme-bg);
   --color-link: var(--link);
-  --color-map-text: var(--map-text);
-  --color-map-code: var(--map-code);
-  --color-map-diagram: var(--map-diagram);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -147,9 +141,6 @@ html[data-vt-type="theme"]::view-transition-new(root) {
   --foreground: #dbe1e8;
   --muted-foreground: #8f9aa9;
   --link: #5cc6e8;
-  --map-text: #3b4654;
-  --map-code: #36afd6;
-  --map-diagram: #2fbd8a;
 
   --card: #161c25;
   --popover: #1a212b;

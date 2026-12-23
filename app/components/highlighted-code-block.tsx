@@ -37,7 +37,7 @@ export function HighlightedCodeBlock({
     return (
       <div
         className={cn(
-          "[&_.shiki]:border-border [&_.shiki]:overflow-x-auto [&_.shiki]:rounded-lg [&_.shiki]:border [&_.shiki]:p-4 [&_.shiki]:text-sm [&_.shiki]:leading-6",
+          "[&_.shiki]:border-border [&_.shiki]:overflow-x-auto [&_.shiki]:rounded-lg [&_.shiki]:border [&_.shiki]:p-4 [&_.shiki]:text-[0.8125rem] [&_.shiki]:leading-[1.7]",
           className,
         )}
         dangerouslySetInnerHTML={{ __html: html }}
@@ -48,7 +48,7 @@ export function HighlightedCodeBlock({
   return (
     <pre
       className={cn(
-        "border-border overflow-x-auto rounded-lg border bg-[var(--shiki-background)] p-4 text-sm leading-6",
+        "border-border overflow-x-auto rounded-lg border bg-[var(--shiki-background)] p-4 text-[0.8125rem] leading-[1.7]",
         className,
       )}
     >

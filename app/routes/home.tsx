@@ -33,7 +33,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       <div className="mt-16 flex flex-col gap-16">
         <Section title="Writing">
           <BlogList posts={loaderData.posts} />
-          <div className="mt-7">
+          <div className="mt-6">
             <Link
               to="/blog"
               viewTransition
