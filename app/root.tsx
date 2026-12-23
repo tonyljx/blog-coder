@@ -7,6 +7,7 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  useLocation,
 } from "react-router";
 
 import "./app.css";
@@ -29,9 +30,14 @@ function PlausibleAnalytics() {
   );
 }
 
+function isAdminPath(pathname: string) {
+  return pathname === "/admin" || pathname.startsWith("/admin/");
+}
+
 export function links() {
   return [
-    { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+    { rel: "icon", href: "/favicon.ico", sizes: "32x32" },
+    { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
     { rel: "preconnect", href: "https://fonts.googleapis.com" },
     {
       rel: "preconnect",
@@ -40,23 +46,29 @@ export function links() {
     },
     {
       rel: "stylesheet",
-      href: "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap",
+      href: "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap",
     },
   ];
 }
 
 export function Layout({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+
   return (
-    <html lang="en" className="font-sans antialiased" suppressHydrationWarning>
+    <html
+      lang={isAdminPath(pathname) ? "en" : "zh-CN"}
+      className="font-sans antialiased"
+      suppressHydrationWarning
+    >
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
-        <PlausibleAnalytics />
+        {isAdminPath(pathname) ? null : <PlausibleAnalytics />}
         <Meta />
         <Links />
       </head>
-      <body className="font-display bg-theme-bg">
+      <body>
         {children}
         <ScrollRestoration />
         <Scripts />
@@ -66,44 +78,47 @@ export function Layout({ children }: { children: ReactNode }) {
 }
 
 export default function App() {
+  const { pathname } = useLocation();
+  const isAdmin = isAdminPath(pathname);
+
   return (
     <ThemeProvider>
-      <Navbar />
+      {isAdmin ? null : <Navbar />}
       <main>
         <Outlet />
       </main>
-      <Footer />
+      {isAdmin ? null : <Footer />}
     </ThemeProvider>
   );
 }
 
 export function ErrorBoundary({ error }: { error: unknown }) {
-  let title = "Page not found";
-  let detail = "An unexpected error occurred.";
+  let title = "Something went wrong";
+  let detail = "Try reloading the page.";
 
   if (isRouteErrorResponse(error)) {
-    title = error.status === 404 ? "Page not found" : "Request failed";
-    detail = error.statusText || detail;
-  } else if (error instanceof Error) {
+    if (error.status === 404) {
+      title = "Page not found";
+      detail = "The link may be wrong, or the post has been taken down.";
+    } else if (typeof error.data === "string" && error.data.trim()) {
+      detail = error.data;
+    } else {
+      detail = error.statusText || detail;
+    }
+  } else if (import.meta.env.DEV && error instanceof Error) {
     detail = error.message;
   }
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col items-start gap-4 px-4 py-20">
-      <p className="text-foreground/40 font-mono text-sm tracking-wide uppercase">
-        Error — {new Date().toISOString().slice(0, 10)}
-      </p>
-      <h1 className="text-foreground text-2xl font-medium tracking-tight">
-        {title}
-      </h1>
-      <p className="text-foreground/70">{detail}</p>
+    <main className="mx-auto max-w-2xl px-4 py-20">
+      <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
+      <p className="text-muted-foreground mt-3">{detail}</p>
       <Link
         to="/"
-        viewTransition
-        className="text-foreground underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground"
+        className="text-link decoration-link/30 hover:decoration-link mt-6 inline-block underline underline-offset-4 transition-colors"
       >
         Back to home
       </Link>
-    </div>
+    </main>
   );
 }

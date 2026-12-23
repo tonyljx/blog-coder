@@ -1,5 +1,5 @@
 import Container from "./container";
-import { Subheading } from "./subheading";
+import { PageTitle } from "./page-title";
 
 export const PlaceholderPage = ({
   title,
@@ -10,9 +10,9 @@ export const PlaceholderPage = ({
 }) => {
   return (
     <Container className="pt-6">
-      <Subheading>{title}</Subheading>
-      <p className="text-foreground/70 mt-4 text-base text-balance">{blurb}</p>
-      <p className="text-foreground/40 mt-2 font-mono text-sm">Coming soon.</p>
+      <PageTitle>{title}</PageTitle>
+      <p className="mt-4 text-balance">{blurb}</p>
+      <p className="text-muted-foreground mt-2 text-sm">Coming soon.</p>
     </Container>
   );
 };

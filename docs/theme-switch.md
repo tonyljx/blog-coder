@@ -22,7 +22,7 @@
 
 ### 非目标（本次不做）
 
-- Mermaid 图随主题切换（硬编码 `theme: "neutral"`，留作后续）。
+- ~~Mermaid 图随主题切换~~（已完成，见 `app/components/mermaid-diagram.tsx` 的 `DIAGRAM_COLORS`）。
 - 系统级主题色调（accent color）切换。
 - 多主题（紫色、棕色等），只做 light / dark 二分。
 
@@ -244,13 +244,13 @@ html[data-vt-type="theme"]::view-transition-new(root) {
 - [ ] 键盘 Tab 能聚焦到按钮，Enter 打开下拉
 - [ ] 系统偏好 reduce-motion 开启时：瞬切，无圆形扩散
 - [ ] 旧浏览器（如 Firefox 老版本无 view transitions）：瞬切，不报错
-- [ ] dark 模式下检查：blog detail、inspiration、flashcards、resume 都无明显违和
+- [ ] dark 模式下检查：blog detail、inspiration 都无明显违和
 
 ---
 
 ## 8. 后续可做（不在本 PR）
 
-- Mermaid 主题跟随 light/dark
+- ~~Mermaid 主题跟随 light/dark~~（已完成）
 - 给 `<ThemeToggle>` 加 hover 时的 tooltip 显示当前 resolved 主题
 - 在 footer 也放一个 toggle（移动端 navbar 太挤时的兜底入口）
 - 提取一个通用的 `useStartViewTransition(event, cb)` hook，路由切换也能用

@@ -2,6 +2,7 @@ import { IconArrowsMaximize, IconX } from "@tabler/icons-react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
+import { type ResolvedTheme, useTheme } from "~/lib/theme";
 import { cn } from "~/lib/utils";
 
 type Mermaid = typeof import("mermaid").default;
@@ -17,17 +18,52 @@ if (typeof window !== "undefined") {
   gsap.registerPlugin(useGSAP);
 }
 
-async function loadMermaid() {
-  mermaidPromise ??= import("mermaid").then(({ default: mermaid }) => {
-    mermaid.initialize({
-      startOnLoad: false,
-      securityLevel: "strict",
-      theme: "neutral",
-    });
-    return mermaid;
+/* Mermaid computes shades from these, so they must be literal colours; they
+   repeat the palette in app.css. */
+const DIAGRAM_COLORS: Record<ResolvedTheme, Record<string, string>> = {
+  light: {
+    background: "#ffffff",
+    primaryColor: "#f3f8fa",
+    primaryBorderColor: "#7fb2c6",
+    primaryTextColor: "#1a2433",
+    secondaryColor: "#e6f6ef",
+    tertiaryColor: "#f3f5f8",
+    lineColor: "#5b6675",
+    textColor: "#1a2433",
+    edgeLabelBackground: "#ffffff",
+    clusterBkg: "#f7f9fa",
+    clusterBorder: "#ccd4dd",
+  },
+  dark: {
+    background: "#0f141b",
+    primaryColor: "#17242e",
+    primaryBorderColor: "#3f7f97",
+    primaryTextColor: "#dbe1e8",
+    secondaryColor: "#173029",
+    tertiaryColor: "#1a212b",
+    lineColor: "#8f9aa9",
+    textColor: "#dbe1e8",
+    edgeLabelBackground: "#0f141b",
+    clusterBkg: "#141a22",
+    clusterBorder: "#3b4654",
+  },
+};
+
+async function loadMermaid(theme: ResolvedTheme) {
+  mermaidPromise ??= import("mermaid").then(({ default: mermaid }) => mermaid);
+  const mermaid = await mermaidPromise;
+  mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: "strict",
+    theme: "base",
+    themeVariables: {
+      ...DIAGRAM_COLORS[theme],
+      darkMode: theme === "dark",
+      fontFamily: '"PingFang SC", "Microsoft YaHei", ui-sans-serif, sans-serif',
+    },
   });
 
-  return mermaidPromise;
+  return mermaid;
 }
 
 function readSvgLength(value: string | null) {
@@ -86,6 +122,7 @@ export function MermaidDiagram({
   chart: string;
   className?: string;
 }) {
+  const { resolvedTheme } = useTheme();
   const reactId = useId();
   const diagramId = `mermaid-${reactId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const diagramRef = useRef<HTMLDivElement>(null);
@@ -108,11 +145,11 @@ export function MermaidDiagram({
   useEffect(() => {
     let isCanceled = false;
 
+    // The previous drawing stays up until the new one is ready, so switching
+    // themes does not collapse the page.
     async function renderDiagram() {
-      setResult({});
-
       try {
-        const mermaid = await loadMermaid();
+        const mermaid = await loadMermaid(resolvedTheme);
         const { svg, bindFunctions } = await mermaid.render(
           diagramId,
           chart.trim(),
@@ -139,7 +176,7 @@ export function MermaidDiagram({
     return () => {
       isCanceled = true;
     };
-  }, [chart, diagramId]);
+  }, [chart, diagramId, resolvedTheme]);
 
   useEffect(() => {
     if (!result.svg || !diagramRef.current || isFullscreen) return;
@@ -346,7 +383,7 @@ export function MermaidDiagram({
       <div
         ref={diagramRef}
         style={inlineDiagramStyle}
-        className="mermaid-diagram bg-muted/40 border-border overflow-x-auto rounded-md border p-4"
+        className="mermaid-diagram border-border overflow-x-auto rounded-lg border p-4"
         dangerouslySetInnerHTML={
           result.svg && !isFullscreen ? { __html: result.svg } : undefined
         }
@@ -363,7 +400,7 @@ export function MermaidDiagram({
           type="button"
           aria-label="全屏查看 Mermaid 图"
           title="全屏查看"
-          className="bg-background/90 text-foreground/70 border-border hover:text-foreground focus-visible:ring-ring absolute top-3 right-3 inline-flex size-8 items-center justify-center rounded-md border shadow-sm backdrop-blur transition focus-visible:ring-2 focus-visible:outline-none"
+          className="bg-background/90 text-foreground/70 border-border hover:text-foreground focus-visible:ring-ring absolute top-3 right-3 inline-flex size-8 items-center justify-center rounded-md border transition focus-visible:ring-2 focus-visible:outline-none"
           onClick={openFullscreen}
         >
           <IconArrowsMaximize className="size-4" stroke={1.8} />
@@ -376,20 +413,20 @@ export function MermaidDiagram({
           aria-modal="true"
           aria-label="Mermaid 图全屏查看"
           ref={overlayRef}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm sm:p-6"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 sm:p-6"
           onClick={closeFullscreen}
         >
           <div
             ref={panelRef}
             style={fullscreenStyle}
-            className="bg-background border-border relative max-h-[calc(100vh-1.5rem)] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-md border shadow-2xl sm:max-h-[calc(100vh-3rem)] sm:max-w-[calc(100vw-3rem)]"
+            className="bg-background border-border relative max-h-[calc(100vh-1.5rem)] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-md border sm:max-h-[calc(100vh-3rem)] sm:max-w-[calc(100vw-3rem)]"
             onClick={(event) => event.stopPropagation()}
           >
             <button
               type="button"
               aria-label="关闭 Mermaid 图全屏查看"
               title="关闭"
-              className="bg-background/90 text-foreground/70 border-border hover:text-foreground focus-visible:ring-ring absolute top-3 right-3 z-10 inline-flex size-9 items-center justify-center rounded-md border shadow-sm backdrop-blur transition focus-visible:ring-2 focus-visible:outline-none"
+              className="bg-background/90 text-foreground/70 border-border hover:text-foreground focus-visible:ring-ring absolute top-3 right-3 z-10 inline-flex size-9 items-center justify-center rounded-md border transition focus-visible:ring-2 focus-visible:outline-none"
               onClick={closeFullscreen}
             >
               <IconX className="size-4" stroke={1.8} />

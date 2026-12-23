@@ -4,6 +4,13 @@
   "compatibility_date": "2026-04-21",
   "compatibility_flags": ["nodejs_compat"],
   "main": "./workers/app.ts",
+  "workers_dev": true,
+  // Keep old versions private: earlier builds still contain files removed since.
+  "preview_urls": false,
+  "vars": {
+    "CF_ACCESS_TEAM_DOMAIN": "https://running-leetcode-pages.cloudflareaccess.com",
+    "CF_ACCESS_AUD": "49382620d90ac5b9fee946c05fcd03060138c37019d4192c6c33307144d6d8d1"
+  },
   "build": {
     "command": "npm run build"
   },
@@ -11,6 +18,14 @@
     "binding": "ASSETS",
     "directory": "./build/client"
   },
+  "d1_databases": [
+    {
+      "binding": "BLOG_DB",
+      "database_name": "minimalist-portfolio-content",
+      "database_id": "c09d1333-d659-4cb4-ab7b-4dd6b99c10f8",
+      "migrations_dir": "migrations"
+    }
+  ],
   "observability": {
     "enabled": true
   }

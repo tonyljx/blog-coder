@@ -4,6 +4,7 @@ import type {
 } from "react";
 import { Link } from "react-router";
 import type { MDXComponents } from "mdx/types";
+import { HighlightedCodeBlock } from "~/components/highlighted-code-block";
 import { MermaidDiagram } from "~/components/mermaid-diagram";
 import { cn } from "~/lib/utils";
 
@@ -17,7 +18,7 @@ function MdxLink({
   ...props
 }: ComponentPropsWithoutRef<"a">) {
   const linkClassName = cn(
-    "text-foreground underline decoration-foreground/25 underline-offset-4 transition-colors hover:text-primary hover:decoration-primary/50",
+    "text-link wrap-break-word underline decoration-link/30 underline-offset-4 transition-colors hover:decoration-link",
     className,
   );
 
@@ -82,7 +83,7 @@ export const mdxComponents: MDXComponents = {
   h1: ({ className, ...props }) => (
     <h2
       className={cn(
-        "text-foreground mt-10 scroll-mt-24 text-xl font-medium",
+        "mt-10 scroll-mt-10 text-2xl leading-snug font-semibold tracking-tight",
         className,
       )}
       {...props}
@@ -91,7 +92,7 @@ export const mdxComponents: MDXComponents = {
   h2: ({ className, ...props }) => (
     <h2
       className={cn(
-        "text-foreground mt-10 scroll-mt-24 text-xl font-medium",
+        "mt-10 scroll-mt-10 text-2xl leading-snug font-semibold tracking-tight",
         className,
       )}
       {...props}
@@ -100,15 +101,9 @@ export const mdxComponents: MDXComponents = {
   h3: ({ className, ...props }) => (
     <h3
       className={cn(
-        "text-foreground mt-8 scroll-mt-24 text-lg font-medium",
+        "mt-6 scroll-mt-10 text-lg leading-snug font-semibold tracking-tight",
         className,
       )}
-      {...props}
-    />
-  ),
-  p: ({ className, ...props }) => (
-    <p
-      className={cn("text-foreground/80 leading-7 text-base", className)}
       {...props}
     />
   ),
@@ -116,7 +111,7 @@ export const mdxComponents: MDXComponents = {
   ul: ({ className, ...props }) => (
     <ul
       className={cn(
-        "text-foreground/75 list-disc space-y-2 pl-5 leading-7",
+        "marker:text-muted-foreground list-disc space-y-1.5 pl-5",
         className,
       )}
       {...props}
@@ -125,7 +120,7 @@ export const mdxComponents: MDXComponents = {
   ol: ({ className, ...props }) => (
     <ol
       className={cn(
-        "text-foreground/75 list-decimal space-y-2 pl-5 leading-7",
+        "marker:text-muted-foreground list-decimal space-y-1.5 pl-6",
         className,
       )}
       {...props}
@@ -137,7 +132,7 @@ export const mdxComponents: MDXComponents = {
   blockquote: ({ className, ...props }) => (
     <blockquote
       className={cn(
-        "border-border text-foreground/70 border-l-2 pl-4 italic",
+        "border-border text-muted-foreground flex flex-col gap-3 border-l-2 pl-5",
         className,
       )}
       {...props}
@@ -152,7 +147,7 @@ export const mdxComponents: MDXComponents = {
         className={cn(
           isBlockCode
             ? "font-mono"
-            : "bg-muted text-foreground rounded-sm px-1 py-0.5 font-mono text-[0.88em]",
+            : "bg-muted text-foreground rounded-sm px-1.5 py-0.5 font-mono text-[0.86em]",
           className,
         )}
         {...props}
@@ -162,14 +157,27 @@ export const mdxComponents: MDXComponents = {
     );
   },
   pre: ({ className, children, ...props }) => {
-    if (getCodeBlockLanguage(children) === "mermaid") {
-      return <MermaidDiagram chart={extractTextFromNode(children)} />;
+    const language = getCodeBlockLanguage(children);
+    const code = extractTextFromNode(children);
+
+    if (language === "mermaid") {
+      return <MermaidDiagram chart={code} />;
+    }
+
+    if (language) {
+      return (
+        <HighlightedCodeBlock
+          className={className}
+          code={code}
+          language={language}
+        />
+      );
     }
 
     return (
       <pre
         className={cn(
-          "bg-muted/80 border-border overflow-x-auto rounded-md border p-4 text-sm leading-6",
+          "border-border overflow-x-auto rounded-lg border bg-[var(--shiki-background)] p-4 text-sm leading-6",
           className,
         )}
         {...props}
@@ -179,11 +187,11 @@ export const mdxComponents: MDXComponents = {
     );
   },
   hr: ({ className, ...props }) => (
-    <hr className={cn("border-border my-8", className)} {...props} />
+    <hr className={cn("border-border my-6", className)} {...props} />
   ),
   img: ({ className, alt, ...props }) => (
     <img
-      className={cn("border-border rounded-md border", className)}
+      className={cn("border-border rounded-lg border", className)}
       alt={alt ?? ""}
       {...props}
     />
@@ -199,7 +207,7 @@ export const mdxComponents: MDXComponents = {
   th: ({ className, ...props }) => (
     <th
       className={cn(
-        "border-border text-foreground border-b px-3 py-2 text-left font-medium",
+        "border-border border-b px-3 py-2 text-left font-semibold",
         className,
       )}
       {...props}
@@ -207,7 +215,7 @@ export const mdxComponents: MDXComponents = {
   ),
   td: ({ className, ...props }) => (
     <td
-      className={cn("border-border text-foreground/75 border-b px-3 py-2", className)}
+      className={cn("border-border border-b px-3 py-2", className)}
       {...props}
     />
   ),
@@ -215,8 +223,11 @@ export const mdxComponents: MDXComponents = {
 
 export function MdxContent({ children }: { children: ReactNode }) {
   return (
-    <article data-mdx-content className="mt-8 flex flex-col gap-5">
+    <div
+      data-mdx-content
+      className="flex flex-col gap-5 text-[1.0625rem] leading-[1.8] [&_li>:is(ul,ol)]:mt-1.5 [&>:first-child]:mt-0 [&>hr+*]:mt-0"
+    >
       {children}
-    </article>
+    </div>
   );
 }

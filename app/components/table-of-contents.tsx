@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from "react";
+import type { MouseEvent } from "react";
 import { cn } from "~/lib/utils";
 
 type TocItem = {
   id: string;
   text: string;
-  depth: 2 | 3 | 4;
-  children: TocItem[];
+  /** 0 for the article's top heading level, then 1, 2. */
+  level: number;
 };
+
+const TICK_WIDTHS = ["w-4", "w-2.5", "w-1.5"];
+const LINK_INDENTS = ["pl-3", "pl-6", "pl-9"];
 
 function slugifyHeading(text: string, index: number) {
   const slug = text
@@ -33,75 +37,46 @@ function collectHeadings(selector: string): TocItem[] {
   const seen = new Map<string, number>();
   const headings = Array.from(
     article.querySelectorAll<HTMLHeadingElement>("h2, h3, h4"),
-  );
+  ).filter((heading) => heading.textContent?.trim());
+  const depths = headings.map((heading) => Number(heading.tagName.slice(1)));
+  const topDepth = Math.min(...depths);
 
-  return headings
-    .map((heading, index) => {
-      const text = heading.textContent?.trim();
-      if (!text) return null;
-
-      const id = heading.id || uniqueSlug(slugifyHeading(text, index), seen);
-      heading.id = id;
-
-      const item: TocItem = {
-        id,
-        text,
-        depth: Number(heading.tagName.slice(1)) as 2 | 3 | 4,
-        children: [],
-      };
-
-      return item;
-    })
-    .filter((item): item is TocItem => Boolean(item));
+  return headings.map((heading, index) => {
+    const text = heading.textContent?.trim() ?? "";
+    heading.id ||= uniqueSlug(slugifyHeading(text, index), seen);
+    return { id: heading.id, text, level: depths[index] - topDepth };
+  });
 }
 
-function buildTree(items: TocItem[]) {
-  const result: TocItem[] = [];
-  const stack: TocItem[] = [];
-
-  for (const item of items) {
-    const node: TocItem = { ...item, children: [] };
-
-    while (stack.length > 0 && stack[stack.length - 1].depth >= node.depth) {
-      stack.pop();
-    }
-
-    const parent = stack[stack.length - 1];
-    if (parent) {
-      parent.children.push(node);
-    } else {
-      result.push(node);
-    }
-
-    stack.push(node);
-  }
-
-  return result;
-}
-
+/**
+ * Floating outline: a column of ticks beside the article that unfolds into the
+ * full list on hover, tap or keyboard.
+ */
 export function TableOfContents({
+  className,
   contentSelector = "[data-mdx-content]",
 }: {
+  className?: string;
   contentSelector?: string;
 }) {
   const [items, setItems] = useState<TocItem[]>([]);
   const [activeId, setActiveId] = useState<string>();
-  const [markerTop, setMarkerTop] = useState(32);
+  const [isOpen, setIsOpen] = useState(false);
   const navRef = useRef<HTMLElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLUListElement>(null);
+  const closeTimer = useRef<number>(undefined);
 
   useEffect(() => {
-    const flatItems = collectHeadings(contentSelector);
-    const nextItems = buildTree(flatItems);
+    const nextItems = collectHeadings(contentSelector);
     setItems(nextItems);
-    setActiveId(flatItems[0]?.id);
-
-    if (flatItems.length === 0) return;
+    setActiveId(nextItems[0]?.id);
+    if (nextItems.length === 0) return;
 
     const updateActiveHeading = () => {
-      const headings = flatItems
+      const headings = nextItems
         .map((item) => document.getElementById(item.id))
         .filter((heading): heading is HTMLElement => Boolean(heading));
-
       if (headings.length === 0) return;
 
       const isBottom =
@@ -111,23 +86,13 @@ export function TableOfContents({
       const anchorOffset = 112;
       const current = isBottom
         ? headings[headings.length - 1]
-        : headings
+        : (headings
             .filter(
               (heading) =>
                 heading.getBoundingClientRect().top - anchorOffset <= 0,
             )
-            .at(-1) ?? headings[0];
-
-      const link = Array.from(
-        navRef.current?.querySelectorAll<HTMLAnchorElement>("a") ?? [],
-      ).find((anchor) => anchor.getAttribute("href") === `#${current.id}`);
-
+            .at(-1) ?? headings[0]);
       setActiveId(current.id);
-      if (link && navRef.current) {
-        const linkRect = link.getBoundingClientRect();
-        const navRect = navRef.current.getBoundingClientRect();
-        setMarkerTop(linkRect.top - navRect.top + linkRect.height / 2 - 9);
-      }
     };
 
     let frame = 0;
@@ -136,89 +101,143 @@ export function TableOfContents({
       frame = window.requestAnimationFrame(updateActiveHeading);
     };
 
-    const initialUpdate = window.setTimeout(scheduleUpdate, 0);
+    scheduleUpdate();
     window.addEventListener("scroll", scheduleUpdate, { passive: true });
     window.addEventListener("resize", scheduleUpdate);
 
     return () => {
-      window.clearTimeout(initialUpdate);
       window.cancelAnimationFrame(frame);
       window.removeEventListener("scroll", scheduleUpdate);
       window.removeEventListener("resize", scheduleUpdate);
     };
   }, [contentSelector]);
 
-  if (items.length === 0) return null;
+  useEffect(() => {
+    if (!isOpen) return;
+
+    // Long outlines scroll on their own; start at the current section.
+    const panel = panelRef.current;
+    const active = panel?.querySelector<HTMLElement>("[aria-current]");
+    if (panel && active) {
+      panel.scrollTop =
+        active.offsetTop - (panel.clientHeight - active.offsetHeight) / 2;
+    }
+
+    const closeOnOutsidePress = (event: PointerEvent) => {
+      if (!navRef.current?.contains(event.target as Node)) setIsOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (panelRef.current?.contains(document.activeElement)) {
+        buttonRef.current?.focus();
+      }
+      setIsOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOnOutsidePress);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsidePress);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [isOpen]);
+
+  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
+
+  if (items.length < 2) return null;
+
+  function goTo(event: MouseEvent, id: string) {
+    event.preventDefault();
+    document.getElementById(id)?.scrollIntoView({ block: "start" });
+    window.history.replaceState(window.history.state, "", `#${id}`);
+    // A mouse is still over the list and may pick another section.
+    if (!window.matchMedia("(hover: hover)").matches) setIsOpen(false);
+  }
 
   return (
-    <aside className="hidden xl:block xl:self-stretch">
-      <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-hidden">
-        <nav
-          ref={navRef}
-          aria-labelledby="table-of-contents-title"
-          className="border-border/80 relative border-l pl-4 text-sm"
-        >
-          <div
-            className="bg-primary absolute left-[-1px] h-[18px] w-0.5 rounded-full opacity-100 transition-[top,opacity] duration-200 ease-out"
-            style={{ top: markerTop }}
-            aria-hidden="true"
-          />
-          <div
-            id="table-of-contents-title"
-            className="text-foreground mb-1 h-8 truncate text-sm leading-8 font-medium"
+    <nav
+      ref={navRef}
+      aria-label="On this page"
+      className={className}
+      onPointerEnter={(event) => {
+        if (event.pointerType !== "mouse") return;
+        window.clearTimeout(closeTimer.current);
+        setIsOpen(true);
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType !== "mouse") return;
+        window.clearTimeout(closeTimer.current);
+        closeTimer.current = window.setTimeout(() => setIsOpen(false), 160);
+      }}
+      onBlur={(event) => {
+        // Tabbing past the last section closes the list.
+        if (
+          event.relatedTarget &&
+          !event.currentTarget.contains(event.relatedTarget)
+        ) {
+          setIsOpen(false);
+        }
+      }}
+    >
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-label="On this page"
+        aria-expanded={isOpen}
+        // Only the keyboard toggles; a mouse press lands while hover has opened it.
+        onClick={(event) =>
+          setIsOpen((open) => (event.detail === 0 ? !open : true))
+        }
+        className={cn(
+          "flex max-h-[60vh] flex-col items-end rounded-md px-3 py-2 transition-opacity duration-150 xl:items-start",
+          isOpen && "opacity-0",
+        )}
+      >
+        {items.map((item) => (
+          <span
+            key={item.id}
+            className="flex h-3 min-h-0 shrink items-center"
+            aria-hidden
           >
-            On this page
-          </div>
-          <TocItems items={items} activeId={activeId} root />
-        </nav>
-      </div>
-    </aside>
-  );
-}
-
-function TocItems({
-  items,
-  activeId,
-  root = false,
-}: {
-  items: TocItem[];
-  activeId?: string;
-  root?: boolean;
-}) {
-  return (
-    <ul className={cn("relative z-10", !root && "pl-4")}>
-      {items.map((item) => {
-        const isActive = item.id === activeId;
-
-        return (
-          <li key={item.id}>
-            <a
-              href={`#${item.id}`}
-              title={item.text}
-              aria-current={isActive ? "location" : undefined}
+            <span
               className={cn(
-                "block h-8 truncate leading-8 font-normal transition-colors duration-200",
-                isActive
-                  ? "text-foreground"
-                  : "text-foreground/50 hover:text-foreground/80",
+                "h-0.5 rounded-full transition-colors duration-200",
+                TICK_WIDTHS[item.level],
+                item.id === activeId ? "bg-link" : "bg-foreground/20",
               )}
-              onClick={(event) => {
-                event.preventDefault();
-                document.getElementById(item.id)?.scrollIntoView({
-                  behavior: "smooth",
-                  block: "start",
-                });
-                window.history.replaceState(null, "", `#${item.id}`);
-              }}
-            >
-              {item.text}
-            </a>
-            {item.children.length > 0 ? (
-              <TocItems items={item.children} activeId={activeId} />
-            ) : null}
-          </li>
-        );
-      })}
-    </ul>
+            />
+          </span>
+        ))}
+      </button>
+
+      <ul
+        ref={panelRef}
+        className={cn(
+          "bg-popover absolute top-1/2 right-0 max-h-[70vh] w-64 origin-right -translate-y-1/2 overflow-y-auto overscroll-contain border-border rounded-xl border p-2 text-sm shadow-[0_8px_30px_rgb(0_0_0/0.08)] transition-[opacity,scale,visibility] duration-150 ease-out motion-reduce:transition-none xl:right-auto xl:left-0 xl:origin-left",
+          isOpen ? "visible scale-100 opacity-100" : "invisible scale-[0.97] opacity-0",
+        )}
+      >
+        {items.map((item) => {
+          const isActive = item.id === activeId;
+          return (
+            <li key={item.id}>
+              <a
+                href={`#${item.id}`}
+                aria-current={isActive ? "location" : undefined}
+                onClick={(event) => goTo(event, item.id)}
+                className={cn(
+                  "hover:bg-foreground/5 block rounded-md py-1.5 pr-3 leading-5 transition-colors",
+                  LINK_INDENTS[item.level],
+                  isActive
+                    ? "text-foreground font-medium"
+                    : "text-foreground/60 hover:text-foreground",
+                )}
+              >
+                {item.text}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 }

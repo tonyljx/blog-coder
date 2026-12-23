@@ -1,14 +1,16 @@
-import type { MetaFunction } from "react-router";
+import { Link } from "react-router";
+import { BlogList } from "~/components/blog-list";
+import { Companies } from "~/components/companies";
 import Container from "~/components/container";
 import { Header } from "~/components/header";
+import { Section } from "~/components/row";
 import { Work } from "~/components/work";
-import { DottedSeparator } from "~/components/separator";
-import { Companies } from "~/components/companies";
-import { BlogList } from "~/components/blog-list";
 import { WorkWithMe } from "~/components/work-with-me";
-import { getAllPosts } from "~/lib/posts";
+import { getContentRepository } from "~/lib/content/content-repository.server";
+import { summarizePost } from "~/lib/content/post-summary";
+import type { Route } from "./+types/home";
 
-export const meta: MetaFunction = () => [
+export const meta: Route.MetaFunction = () => [
   { title: "Tony Liang" },
   {
     name: "description",
@@ -17,21 +19,34 @@ export const meta: MetaFunction = () => [
   },
 ];
 
-export default function Home() {
-  const posts = getAllPosts();
+export async function loader({ context }: Route.LoaderArgs) {
+  const posts = await getContentRepository(context).listPublished("blog", {
+    limit: 5,
+  });
+  return { posts: posts.map(summarizePost) };
+}
 
+export default function Home({ loaderData }: Route.ComponentProps) {
   return (
     <Container>
       <Header />
-      <DottedSeparator className="my-10" />
-      <Work />
-      <DottedSeparator className="my-10" />
-      <Companies />
-      <DottedSeparator className="my-10" />
-      <WorkWithMe />
-      <DottedSeparator className="my-10" />
-      <BlogList posts={posts} />
-      <DottedSeparator className="my-10" />
+      <div className="mt-16 flex flex-col gap-16">
+        <Section title="Writing">
+          <BlogList posts={loaderData.posts} />
+          <div className="mt-7">
+            <Link
+              to="/blog"
+              viewTransition
+              className="text-link decoration-link/30 hover:decoration-link underline underline-offset-4 transition-colors"
+            >
+              All posts
+            </Link>
+          </div>
+        </Section>
+        <Work />
+        <Companies />
+        <WorkWithMe />
+      </div>
     </Container>
   );
 }

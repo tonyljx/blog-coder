@@ -64,42 +64,61 @@ html[data-vt-type="theme"]::view-transition-new(root) {
 }
 
 :root {
-  /* Font families (loaded via Google Fonts <link> in root.tsx) */
-  --font-schibsted-grotesk: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font-inter: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-geist: "Geist", ui-sans-serif, system-ui, sans-serif;
+  /* The Latin faces are loaded via the Google Fonts <link> in root.tsx. */
+  --font-geist: "Geist", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    "Noto Sans CJK SC", "Noto Sans SC", ui-sans-serif, system-ui, sans-serif;
   --font-geist-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
-  --primary-font: var(--font-schibsted-grotesk);
 
-  --primary: oklch(0.205 0 0);
-  --theme-bg: var(--color-white);
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  /* Navy ink, blue links; the map colours mark code and diagrams in a post. */
+  --theme-bg: #ffffff;
+  --foreground: #1a2433;
+  --muted-foreground: #5b6675;
+  --link: #0a6c94;
+  --map-text: #ccd4dd;
+  --map-code: #17a5cc;
+  --map-diagram: #1fb37f;
+
+  --background: var(--theme-bg);
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+  --popover: #ffffff;
+  --popover-foreground: var(--foreground);
+  --primary: #1a2433;
+  --primary-foreground: #ffffff;
+  --secondary: #f3f5f8;
+  --secondary-foreground: var(--foreground);
+  --muted: #f3f5f8;
+  --accent: #f3f5f8;
+  --accent-foreground: var(--foreground);
+  --destructive: #c62f2f;
+  --border: #e2e7ec;
+  --input: #e2e7ec;
+  --ring: #0a6c94;
   --radius: 0.625rem;
+
+  --shiki-foreground: #1a2433;
+  --shiki-background: #f7f9fa;
+  --shiki-token-comment: #66717f;
+  --shiki-token-punctuation: #55606e;
+  --shiki-token-keyword: #0a6c94;
+  --shiki-token-function: #5b46c2;
+  --shiki-token-string: #0d7453;
+  --shiki-token-string-expression: #0d7453;
+  --shiki-token-constant: #a04f14;
+  --shiki-token-parameter: #1a2433;
+  --shiki-token-link: #0a6c94;
 }
 
 @theme inline {
-  --font-display: var(--primary-font);
   --font-sans: var(--font-geist);
   --font-mono: var(--font-geist-mono);
   --color-foreground: var(--foreground);
   --color-primary: var(--primary);
   --color-theme-bg: var(--theme-bg);
+  --color-link: var(--link);
+  --color-map-text: var(--map-text);
+  --color-map-code: var(--map-code);
+  --color-map-diagram: var(--map-diagram);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -124,25 +143,37 @@ html[data-vt-type="theme"]::view-transition-new(root) {
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --theme-bg: oklch(0.145 0 0);
+  --theme-bg: #0f141b;
+  --foreground: #dbe1e8;
+  --muted-foreground: #8f9aa9;
+  --link: #5cc6e8;
+  --map-text: #3b4654;
+  --map-code: #36afd6;
+  --map-diagram: #2fbd8a;
+
+  --card: #161c25;
+  --popover: #1a212b;
+  --primary: #dbe1e8;
+  --primary-foreground: #0f141b;
+  --secondary: #1a212b;
+  --muted: #1a212b;
+  --accent: #1a212b;
+  --destructive: #f28b82;
+  --border: #262f3b;
+  --input: #303b49;
+  --ring: #5cc6e8;
+
+  --shiki-foreground: #dbe1e8;
+  --shiki-background: #141a22;
+  --shiki-token-comment: #808c9b;
+  --shiki-token-punctuation: #98a3b1;
+  --shiki-token-keyword: #5cc6e8;
+  --shiki-token-function: #b6a8ff;
+  --shiki-token-string: #66d0a3;
+  --shiki-token-string-expression: #66d0a3;
+  --shiki-token-constant: #eeb07a;
+  --shiki-token-parameter: #dbe1e8;
+  --shiki-token-link: #5cc6e8;
 }
 
 @layer base {
@@ -155,13 +186,12 @@ html[data-vt-type="theme"]::view-transition-new(root) {
   html {
     @apply font-sans;
   }
+  ::selection {
+    background-color: color-mix(in oklab, var(--link) 22%, transparent);
+  }
 }
 
 @layer components {
-  .shiki {
-    @apply shadow-sm;
-  }
-
   .shiki code {
     display: block;
     min-width: max-content;
@@ -170,6 +200,12 @@ html[data-vt-type="theme"]::view-transition-new(root) {
   .mermaid-diagram svg {
     height: auto;
     max-width: 100%;
+  }
+
+  /* Posts may hard-code a white label background, which hides light text. */
+  .mermaid-diagram .edgeLabel,
+  .mermaid-diagram .edgeLabel p {
+    background-color: var(--theme-bg) !important;
   }
 
   .mermaid-diagram-fullscreen {
@@ -186,14 +222,5 @@ html[data-vt-type="theme"]::view-transition-new(root) {
     ) !important;
     max-width: none;
     max-height: calc(100vh - 6rem);
-  }
-
-  .dark .shiki,
-  .dark .shiki span {
-    background-color: var(--shiki-dark-bg) !important;
-    color: var(--shiki-dark) !important;
-    font-style: var(--shiki-dark-font-style) !important;
-    font-weight: var(--shiki-dark-font-weight) !important;
-    text-decoration: var(--shiki-dark-text-decoration) !important;
   }
 }

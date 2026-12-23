@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import Container from "./container";
 import { ExternalLink } from "./external-link";
 
@@ -5,27 +6,34 @@ const SHOW_SIGNATURE = false;
 
 export const Footer = () => {
   return (
-    <Container className="pb-10">
-      <footer className="my-8 flex flex-col items-center gap-4">
+    <Container className="pt-24 pb-12">
+      <footer className="border-border text-muted-foreground border-t pt-6 text-sm leading-6">
         {SHOW_SIGNATURE ? <Signature /> : null}
-        <div className="flex flex-col items-center gap-1.5">
-          <p className="text-foreground/40 text-center text-sm text-balance">
-            Built by yours truly. Here's the{" "}
-            <ExternalLink href="https://github.com/manuarora700/manuarora.in">
-              code
-            </ExternalLink>{" "}
-            and{" "}
-            <ExternalLink href="https://www.youtube.com/@manuarora">
-              video
-            </ExternalLink>{" "}
-            explaining it.
-          </p>
-          <p className="text-foreground/40 text-sm text-balance">
+        <p>
+          Built by yours truly. Here's the{" "}
+          <ExternalLink href="https://github.com/manuarora700/manuarora.in">
+            code
+          </ExternalLink>{" "}
+          and{" "}
+          <ExternalLink href="https://www.youtube.com/@manuarora">
+            video
+          </ExternalLink>{" "}
+          explaining it.
+        </p>
+        <div className="flex flex-wrap justify-between gap-x-6">
+          <p>
             Website heavily inspired by{" "}
             <ExternalLink href="https://designerdada.com">
               Akash Bhadange
             </ExternalLink>
           </p>
+          <Link
+            to="/admin"
+            rel="nofollow"
+            className="hover:text-foreground transition-colors"
+          >
+            Admin
+          </Link>
         </div>
       </footer>
     </Container>

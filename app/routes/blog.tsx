@@ -1,40 +1,57 @@
-import type { MetaFunction } from "react-router";
 import { Link } from "react-router";
+import { BlogList } from "~/components/blog-list";
 import Container from "~/components/container";
-import { Subheading } from "~/components/subheading";
-import { formatPostDate } from "~/lib/format-post-date";
-import { getAllPosts } from "~/lib/posts";
+import { PageTitle } from "~/components/page-title";
+import { TagFilter } from "~/components/tags";
+import { getContentRepository } from "~/lib/content/content-repository.server";
+import { normalizeTagKey, tagFilterPath } from "~/lib/content/content-tags";
+import { summarizePost } from "~/lib/content/post-summary";
+import type { Route } from "./+types/blog";
 
-export const meta: MetaFunction = () => [{ title: "Blog – Tony Liang" }];
+export const meta: Route.MetaFunction = () => [{ title: "Blog – Tony Liang" }];
 
-export default function Blog() {
-  const posts = getAllPosts();
+export async function loader({ context, request }: Route.LoaderArgs) {
+  const activeTag = normalizeTagKey(
+    new URL(request.url).searchParams.get("tag") ?? "",
+  );
+  const repository = getContentRepository(context);
+  const [posts, tags] = await Promise.all([
+    repository.listPublished("blog", { tag: activeTag || undefined }),
+    repository.listTags({ publishedOnly: true, type: "blog" }),
+  ]);
+  return { activeTag, posts: posts.map(summarizePost), tags };
+}
+
+const tagPath = (tag?: string) => tagFilterPath("/blog", { tag });
+
+export default function Blog({ loaderData }: Route.ComponentProps) {
+  const { activeTag, posts, tags } = loaderData;
 
   return (
-    <Container className="pt-6">
-      <Subheading>Writing</Subheading>
-      <div className="mt-4 flex flex-col gap-6">
-        {posts.map((post) => (
+    <Container>
+      <PageTitle>Writing</PageTitle>
+      <TagFilter
+        activeTag={activeTag}
+        className="mt-4"
+        label="Filter posts by tag"
+        tagPath={tagPath}
+        tags={tags}
+      />
+      {posts.length ? (
+        <div className="mt-10">
+          <BlogList posts={posts} tagPath={tagPath} />
+        </div>
+      ) : (
+        <p className="text-muted-foreground mt-10">
+          No posts with this tag.{" "}
           <Link
-            to={`/blog/${post.slug}`}
-            key={post.slug}
-            viewTransition
-            className="group flex flex-col gap-1"
+            to="/blog"
+            className="text-link decoration-link/30 hover:decoration-link underline underline-offset-4"
           >
-            <div className="flex items-baseline justify-between gap-6">
-              <span className="text-foreground group-hover:text-primary font-medium">
-                {post.title}
-              </span>
-              <span className="text-foreground/50 group-hover:text-primary shrink-0 font-mono text-xs font-light">
-                {formatPostDate(post.publishedAt)}
-              </span>
-            </div>
-            <span className="text-foreground/60 text-sm text-balance">
-              {post.summary}
-            </span>
+            Show all posts
           </Link>
-        ))}
-      </div>
+        </p>
+      )}
     </Container>
   );
 }

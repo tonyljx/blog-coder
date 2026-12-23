@@ -1,4 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="7" fill="#0e0f0c" />
-  <text x="16" y="22" font-family="Geist, system-ui, sans-serif" font-size="18" font-weight="600" fill="#fff" text-anchor="middle">M</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1254 1254" shape-rendering="crispEdges">
+  <rect width="1254" height="1254" rx="280" fill="#06070c" shape-rendering="auto" />
+  <g fill="#43b504">
+    <path d="M1032 294H1107V419H1063V547H1032Z" />
+    <path d="M620 547H772V760H702V949H655V1071H620Z" />
+  </g>
+  <path fill="#d4fb10" fill-rule="evenodd" d="M114 184H209V235H276V286H978V235H1045V184H1142V294H1077V394H1032V547H734V733H666V925H620V1071H543V866H493V547H218V396H162V294H114ZM269 394V481H985V394Z" />
+  <g fill="#fff">
+    <path d="M414 412H449V428H483V444H518V468H451V453H433V437H414Z" />
+    <path d="M841 412V437H821V453H803V468H737V444H771V428H806V412Z" />
+  </g>
 </svg>

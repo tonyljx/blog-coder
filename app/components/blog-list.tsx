@@ -1,27 +1,45 @@
 import { Link } from "react-router";
-import { Subheading } from "./subheading";
-import { formatPostDate } from "~/lib/format-post-date";
-import type { BlogPostMeta } from "~/lib/posts";
+import { mapSize } from "~/lib/content/post-map";
+import type { PostSummary } from "~/lib/content/post-summary";
+import { PostDate } from "./post-date";
+import { PostMap } from "./post-map";
+import { Row } from "./row";
+import { TagList } from "./tags";
 
-export const BlogList = ({ posts }: { posts: BlogPostMeta[] }) => {
+export const BlogList = ({
+  posts,
+  tagPath,
+}: {
+  posts: PostSummary[];
+  /** Adds each post's summary and tags. */
+  tagPath?: (tag: string) => string;
+}) => {
+  const longest = Math.max(1, ...posts.map((post) => mapSize(post.segments)));
+
   return (
-    <section className="flex flex-col gap-4">
-      <Subheading>Writing</Subheading>
-      {posts.slice(0, 3).map((post) => (
-        <Link
-          to={`/blog/${post.slug}`}
-          key={post.slug}
-          viewTransition
-          className="group flex items-center justify-between gap-20 transition-colors duration-200 md:gap-20"
-        >
-          <span className="text-foreground group-hover:text-primary truncate">
-            {post.title}
-          </span>
-          <span className="text-foreground/50 group-hover:text-primary shrink-0 font-mono text-xs font-light">
-            {formatPostDate(post.publishedAt)}
-          </span>
-        </Link>
+    <ul className={tagPath ? "flex flex-col gap-9" : "flex flex-col gap-5"}>
+      {posts.map((post) => (
+        <Row key={post.slug} label={<PostDate value={post.publishedAt} />}>
+          <Link to={`/blog/${post.slug}`} viewTransition className="group block">
+            <span className="group-hover:text-link block font-medium text-pretty transition-colors">
+              {post.title}
+            </span>
+            {tagPath && post.summary ? (
+              <span className="text-muted-foreground mt-1 block text-[0.9375rem] leading-6 text-pretty">
+                {post.summary}
+              </span>
+            ) : null}
+            <PostMap
+              className={tagPath ? "mt-3" : "mt-1.5"}
+              scale={mapSize(post.segments) / longest}
+              segments={post.segments}
+            />
+          </Link>
+          {tagPath ? (
+            <TagList className="mt-2" tagPath={tagPath} tags={post.tags} />
+          ) : null}
+        </Row>
       ))}
-    </section>
+    </ul>
   );
 };

@@ -1,8 +1,8 @@
 # Minimalist Portfolio
 
-一个极简风格的个人作品集 / 博客网站，用 **Vite + React Router v7（框架模式 / SSR）** 构建，**Tailwind CSS v4** 负责样式，部署在 **Cloudflare Workers** 上。
+一个简洁的个人博客网站，用 **Vite + React Router v7（框架模式 / SSR）** 构建，**Tailwind CSS v4** 负责样式，部署在 **Cloudflare Workers** 上。
 
-设计复刻自 [manuarora.in](https://manuarora.in) 的 Minimalist Portfolio 模板，但工程架构改用 React Router + Vite，而非原项目的 Next.js。
+最初的设计来自 [manuarora.in](https://manuarora.in) 的 Minimalist Portfolio 模板，工程架构改用 React Router + Vite，而非原项目的 Next.js。
 
 ## 技术栈
 
@@ -10,19 +10,20 @@
 | --- | --- |
 | 框架 | React 19 + React Router v7（框架模式，开启 SSR） |
 | 构建 | Vite 8 |
-| 样式 | Tailwind CSS v4（`@tailwindcss/vite`，oklch 设计令牌） |
+| 样式 | Tailwind CSS v4（`@tailwindcss/vite`，设计令牌在 `app/app.css`） |
 | 动画 | `motion`（Framer Motion） |
 | 图标 / Logo | `@tabler/icons-react` + [SVGL](https://svgl.app/) 内联 SVG |
-| 代码高亮 | [Shiki](https://shiki.style/)（`@shikijs/rehype`，MDX 构建期高亮） |
+| 代码高亮 | [Shiki](https://shiki.style/)（浏览器端按需高亮，颜色来自 `app/app.css` 的 `--shiki-*` 变量） |
 | 部署 | Cloudflare Workers（`wrangler`） |
-| 字体 | Schibsted Grotesk / Geist / Geist Mono / Inter（Google Fonts） |
+| 字体 | Geist / Geist Mono（Google Fonts），中文用系统黑体 |
 
 ## 功能
 
-- **主页**：自我介绍、Things I do、合作过的公司、Work with me、最新文章列表和页脚。
+- **主页**：自我介绍、最近 5 篇文章、Things I do、工具与技术栈、Work with me。
+- **文章结构条**：标题下的细线按顺序画出一篇文章的文字、代码和图表，长度对应字数，竖线是小标题。由 `app/lib/content/post-map.ts` 从正文算出。
 - **博客**：`/blog` 列表页 + `/blog/:slug` 详情页。文章通过服务端 `loader` 加载，未知 slug 会返回 404。
-- **代码块**：MDX fenced code block 通过 Shiki 在构建阶段完成语法高亮，支持 light/dark 双主题 token。
-- **导航**：当前路由高亮（虚线下划线），其余页面（Tweets / Inspiration）目前为占位页。
+- **代码块**：Markdown 代码围栏通过 Shiki 高亮，Mermaid 图和代码都跟随 light/dark 主题。
+- **导航**：当前路由加深加粗；`/inspiration` 是可搜索的短笔记，Tweets 目前为占位页。
 - **SSR**：所有页面服务端渲染，首屏直出 HTML，利于 SEO。
 - **Logo 来源**：工具和技术栈 logo 选自 [SVGL](https://svgl.app/)，并以内联 React SVG 组件放在 `app/components/icons/tech-stack.tsx`。
 - **手写 SVG 来源**：页脚签名 SVG 当前隐藏；保留的动画由 [Hand Writing SVG Generator](https://hand-writing-svg-generator.void.app/) 生成。
@@ -35,9 +36,9 @@ app/
 ├── routes.ts             # 路由配置
 ├── app.css               # Tailwind v4 入口 + 设计令牌（含暗色变量）
 ├── entry.server.tsx      # SSR 渲染入口
-├── routes/               # 页面：home / blog / blog-detail / tweets / inspiration / flashcards
+├── routes/               # 页面：home / blog / blog-detail / tweets / inspiration（flashcards 已隐藏，见 routes.ts）
 ├── components/           # UI 组件：navbar、footer、work、companies、work-with-me 等
-└── lib/                  # 工具与数据：posts（文章数据）、utils、motion-config、format-post-date
+└── lib/                  # 工具与数据：content（D1 内容读写）、theme、utils、format-post-date
 workers/app.ts            # Cloudflare Workers 请求处理入口
 wrangler.jsonc            # Cloudflare 部署配置
 vite.config.ts            # Vite + cloudflareDevProxy + tailwindcss + reactRouter
@@ -48,11 +49,17 @@ vite.config.ts            # Vite + cloudflareDevProxy + tailwindcss + reactRoute
 ## 本地开发
 
 ```bash
-npm install        # 安装依赖
-npm run dev        # 启动开发服务器（默认 http://localhost:5173）
-npm run typecheck  # 类型检查（cf-typegen + react-router typegen + tsc）
-npm run build      # 生产构建，产出 build/client 与 build/server
+npm install                  # 安装依赖
+cp .dev.vars.example .dev.vars
+npm run db:setup:local       # 应用 D1 迁移并导入现有内容
+npm run dev                  # 启动开发服务器（默认 http://localhost:5173）
+npm test                     # 单元测试
+npm run typecheck            # 类型检查（cf-typegen + react-router typegen + tsc）
+npm run build                # 生产构建，产出 build/client 与 build/server
 ```
+
+本地 `/admin` 仅在 `.dev.vars` 同时设置 `ADMIN_DEV_BYPASS=true` 且请求来自
+`localhost` / `127.0.0.1` 时绕过 Cloudflare Access。不要把这个变量配置到生产环境。
 
 ## 部署到 Cloudflare Workers
 
@@ -63,8 +70,13 @@ npm run deploy     # 构建并部署到 Cloudflare Workers
 
 ## 关于文章内容
 
-文章内容放在 `content/blog/*.mdx`，每篇文章通过 frontmatter 提供 `title`、`publishedAt`、`summary` 和可选 `slug`。
-`app/lib/posts.ts` 会在构建时加载这些 MDX 文件，并为 `/blog` 与 `/blog/:slug` 提供文章列表和详情内容。
+公开页面和 `/admin` 现在从 Cloudflare D1 的 `BLOG_DB` binding 读取内容。正文以受限 Markdown
+保存，不执行数据库里的 JSX、`import` 或原始 HTML。GFM、代码围栏和 Mermaid 仍然支持，代码块
+通过 Shiki 在浏览器端按需高亮。
+
+`content/blog/*` 和 `content/inspirations/*` 是迁移前的旧内容源。运行
+`npm run db:import:local` 会把它们一次性导入本地 D1；导入器默认不会覆盖数据库已有记录，
+只有显式传入 `--force` 才会更新。完成生产迁移后，不应继续同时编辑本地文件和 D1。
 
 文章里可以直接写带语言标记的代码块：
 
@@ -76,4 +88,16 @@ export async function loader() {
 ```
 ````
 
-代码高亮在 `vite.config.ts` 的 MDX `rehypePlugins` 中配置，当前使用 Shiki 的 `github-light` / `github-dark` 双主题。
+生产 D1 创建完成后，需要把真实 `database_id` 写入 `wrangler.jsonc`，再依次运行：
+
+```bash
+npm run db:migrate:remote
+npm run db:import:remote
+```
+
+远程导入同样默认只插入缺失的 slug，不覆盖后台已经编辑过的内容。
+
+## 内容平台演进
+
+在线写作后台、Cloudflare Access 鉴权、D1 内容模型和现有 MDX 迁移方案见
+[`docs/content-platform-architecture.md`](docs/content-platform-architecture.md)。

@@ -2,7 +2,7 @@ import { IconArrowRight } from "@tabler/icons-react";
 import type { MetaFunction } from "react-router";
 import { Link } from "react-router";
 import Container from "~/components/container";
-import { Subheading } from "~/components/subheading";
+import { PageTitle } from "~/components/page-title";
 import { flashProjects } from "~/lib/flashcard-data";
 
 export const meta: MetaFunction = () => [
@@ -12,7 +12,7 @@ export const meta: MetaFunction = () => [
 export default function Flashcards() {
   return (
     <Container className="pt-6">
-      <Subheading>Flashcards</Subheading>
+      <PageTitle>Flashcards</PageTitle>
       <p className="text-foreground/70 mt-3 text-sm leading-relaxed">
         按"项目"组织的索引卡。点开一个项目，逐张翻面，自评掌握程度。
       </p>

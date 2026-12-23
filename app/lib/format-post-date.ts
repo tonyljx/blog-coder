@@ -1,8 +1,11 @@
-/** DD-MM-YYYY, matches home BlogList date style. */
-export function formatPostDate(publishedAt: string) {
-  const date = new Date(publishedAt);
-  const day = String(date.getDate()).padStart(2, "0");
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const year = date.getFullYear();
-  return `${day}-${month}-${year}`;
+const SHANGHAI_OFFSET_MS = 8 * 60 * 60 * 1000;
+
+/**
+ * YYYY-MM-DD in China. Fixed to one offset so the server (UTC) and the reader's
+ * browser always render the same day.
+ */
+export function formatPostDate(value: string) {
+  return new Date(Date.parse(value) + SHANGHAI_OFFSET_MS)
+    .toISOString()
+    .slice(0, 10);
 }
