@@ -13,6 +13,7 @@ import {
 import "./app.css";
 import { Navbar } from "~/components/navbar";
 import { Footer } from "~/components/footer";
+import { isAdminPath } from "~/lib/auth/admin-paths";
 import { ThemeProvider } from "~/lib/theme";
 
 const THEME_INIT_SCRIPT = `(function(){try{var s=localStorage.getItem('theme');var d=window.matchMedia('(prefers-color-scheme: dark)').matches;var t=s||'system';var r=t==='system'?(d?'dark':'light'):t;if(r==='dark')document.documentElement.classList.add('dark');}catch(e){}})();`;
@@ -30,8 +31,9 @@ function PlausibleAnalytics() {
   );
 }
 
-function isAdminPath(pathname: string) {
-  return pathname === "/admin" || pathname.startsWith("/admin/");
+/** Pages for the owner: in English, without the site chrome or analytics. */
+function isOwnerPath(pathname: string) {
+  return pathname === "/login" || isAdminPath(pathname);
 }
 
 export function links() {
@@ -56,7 +58,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
   return (
     <html
-      lang={isAdminPath(pathname) ? "en" : "zh-CN"}
+      lang={isOwnerPath(pathname) ? "en" : "zh-CN"}
       className="font-sans antialiased"
       suppressHydrationWarning
     >
@@ -64,7 +66,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
-        {isAdminPath(pathname) ? null : <PlausibleAnalytics />}
+        {isOwnerPath(pathname) ? null : <PlausibleAnalytics />}
         <Meta />
         <Links />
       </head>
@@ -79,15 +81,15 @@ export function Layout({ children }: { children: ReactNode }) {
 
 export default function App() {
   const { pathname } = useLocation();
-  const isAdmin = isAdminPath(pathname);
+  const isOwner = isOwnerPath(pathname);
 
   return (
     <ThemeProvider>
-      {isAdmin ? null : <Navbar />}
+      {isOwner ? null : <Navbar />}
       <main>
         <Outlet />
       </main>
-      {isAdmin ? null : <Footer />}
+      {isOwner ? null : <Footer />}
     </ThemeProvider>
   );
 }

@@ -1,38 +1,37 @@
 import { Link } from "react-router";
 import { BlogList } from "~/components/blog-list";
-import { Companies } from "~/components/companies";
 import Container from "~/components/container";
-import { Header } from "~/components/header";
+import { HomeIntro, HomeSections } from "~/components/home-content";
 import { Section } from "~/components/row";
-import { Work } from "~/components/work";
-import { WorkWithMe } from "~/components/work-with-me";
 import { getContentRepository } from "~/lib/content/content-repository.server";
 import { summarizePost } from "~/lib/content/post-summary";
+import { getHomeRepository } from "~/lib/home/home-repository.server";
 import type { Route } from "./+types/home";
 
-export const meta: Route.MetaFunction = () => [
+export const meta: Route.MetaFunction = ({ loaderData }) => [
   { title: "Tony Liang" },
-  {
-    name: "description",
-    content:
-      "Engineer, backend developer who enjoys writing frontend and building interesting tools.",
-  },
+  ...(loaderData?.home.description
+    ? [{ name: "description", content: loaderData.home.description }]
+    : []),
 ];
 
 export async function loader({ context }: Route.LoaderArgs) {
-  const posts = await getContentRepository(context).listPublished("blog", {
-    limit: 5,
-  });
-  return { posts: posts.map(summarizePost) };
+  const [posts, { content: home }] = await Promise.all([
+    getContentRepository(context).listPublished("blog", { limit: 5 }),
+    getHomeRepository(context).getCurrent(),
+  ]);
+  return { home, posts: posts.map(summarizePost) };
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
+  const { home, posts } = loaderData;
+
   return (
     <Container>
-      <Header />
+      <HomeIntro headline={home.headline} intro={home.intro} />
       <div className="mt-16 flex flex-col gap-16">
         <Section title="Writing">
-          <BlogList posts={loaderData.posts} />
+          <BlogList posts={posts} />
           <div className="mt-6">
             <Link
               to="/blog"
@@ -43,9 +42,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             </Link>
           </div>
         </Section>
-        <Work />
-        <Companies />
-        <WorkWithMe />
+        <HomeSections sections={home.sections} />
       </div>
     </Container>
   );

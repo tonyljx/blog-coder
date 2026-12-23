@@ -64,7 +64,7 @@ describe("admin authentication", () => {
 
     expect(identity).toEqual({
       email: "owner@example.com",
-      isLocalBypass: true,
+      method: "local",
     });
   });
 
@@ -96,7 +96,7 @@ describe("admin authentication", () => {
 
     expect(identity).toEqual({
       email: "owner@example.com",
-      isLocalBypass: false,
+      method: "access",
     });
   });
 

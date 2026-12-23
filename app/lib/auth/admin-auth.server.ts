@@ -1,4 +1,11 @@
 import { createRemoteJWKSet, decodeJwt, jwtVerify } from "jose";
+import { redirect } from "react-router";
+import { loginPath } from "~/lib/auth/admin-paths";
+import {
+  getGoogleAdminEmail,
+  isGoogleAuthConfigured,
+  normalizeEmail,
+} from "~/lib/auth/google-auth.server";
 
 type AdminEnvironment = Cloudflare.Env & {
   ADMIN_DEV_BYPASS?: string;
@@ -9,7 +16,7 @@ type AdminEnvironment = Cloudflare.Env & {
 
 export type AdminIdentity = {
   email: string;
-  isLocalBypass: boolean;
+  method: "access" | "google" | "local";
 };
 
 const jwksByTeamDomain = new Map<
@@ -61,36 +68,54 @@ function logInvalidAccessToken(
       audienceMatches: audienceMatches(claims?.aud, expected.audience),
       emailMatches:
         typeof claims?.email === "string" &&
-        claims.email.trim().toLocaleLowerCase("en-US") === expected.email,
+        normalizeEmail(claims.email) === expected.email,
       emailPresent: typeof claims?.email === "string",
       issuerMatches: claims?.iss === expected.issuer,
     }),
   );
 }
 
+/**
+ * Google sign-in is the way in. A Cloudflare Access token is still accepted, so
+ * the admin keeps working on a hostname that Access protects.
+ */
 export async function requireAdmin(
   request: Request,
   rawEnv: Cloudflare.Env,
 ): Promise<AdminIdentity> {
   const env = rawEnv as AdminEnvironment;
   const url = new URL(request.url);
+  const configuredEmail = normalizeEmail(env.ADMIN_EMAIL);
 
   if (env.ADMIN_DEV_BYPASS === "true" && isLocalHostname(url.hostname)) {
-    return {
-      email: env.ADMIN_EMAIL?.trim().toLocaleLowerCase("en-US") || "local-admin",
-      isLocalBypass: true,
-    };
+    return { email: configuredEmail || "local-admin", method: "local" };
   }
 
-  const configuredEmail = env.ADMIN_EMAIL?.trim().toLocaleLowerCase("en-US");
+  const googleEmail = await getGoogleAdminEmail(request, env);
+  if (googleEmail) return { email: googleEmail, method: "google" };
+
+  const token = request.headers.get("Cf-Access-Jwt-Assertion");
+  if (!token && isGoogleAuthConfigured(env)) {
+    throw redirect(loginPath(`${url.pathname}${url.search}`), {
+      headers: adminNoStoreHeaders,
+    });
+  }
+
+  const email = await verifyAccessToken(token, env, configuredEmail);
+  return { email, method: "access" };
+}
+
+async function verifyAccessToken(
+  token: string | null,
+  env: AdminEnvironment,
+  configuredEmail: string,
+) {
   const audience = env.CF_ACCESS_AUD?.trim();
   const teamDomainValue = env.CF_ACCESS_TEAM_DOMAIN?.trim();
 
   if (!configuredEmail || !audience || !teamDomainValue) {
     forbidden("Admin authentication is not configured.", 503);
   }
-
-  const token = request.headers.get("Cf-Access-Jwt-Assertion");
   if (!token) forbidden("Cloudflare Access token is required.");
 
   let teamDomain: string;
@@ -112,9 +137,7 @@ export async function requireAdmin(
       issuer: teamDomain,
     });
     const email =
-      typeof payload.email === "string"
-        ? payload.email.trim().toLocaleLowerCase("en-US")
-        : "";
+      typeof payload.email === "string" ? normalizeEmail(payload.email) : "";
 
     if (!email || email !== configuredEmail) {
       console.warn(
@@ -127,7 +150,7 @@ export async function requireAdmin(
       forbidden("This identity is not allowed to administer the site.");
     }
 
-    return { email, isLocalBypass: false };
+    return email;
   } catch (error) {
     if (error instanceof Response) throw error;
     logInvalidAccessToken(error, token, {

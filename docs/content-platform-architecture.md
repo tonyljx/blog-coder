@@ -2,14 +2,20 @@
 
 ## Implementation Status
 
-Implemented locally and deployed to production on 2026-08-03:
+First deployed to production on 2026-08-03. Google sign-in and the editable home
+page followed on 2026-12-23.
+
+Implemented:
 
 - D1 migration, content repository, validation, revisions, and optimistic
   concurrency;
 - one-time import of 8 Blog posts and 1 Inspiration entry;
 - D1-backed home, Blog list/detail, and Inspiration timeline;
 - restricted runtime Markdown, Mermaid, and on-demand Shiki highlighting;
-- Cloudflare Access JWT plus exact-email authorization guard;
+- Google sign-in for the owner's exact email, with a Cloudflare Access JWT for
+  the same email as a second accepted identity;
+- home page text, work, companies, and contact links edited in `/admin/home` and
+  stored as append-only versions in D1;
 - same-origin mutation enforcement and local-only admin bypass;
 - admin filtering, editing, preview, draft, publish, unpublish, archive,
   related tags, and revision restore flows;
@@ -19,14 +25,15 @@ Production rollout:
 
 - APAC D1 `minimalist-portfolio-content` is bound and migrated;
 - existing Blog and Inspiration rows and their revision history are preserved;
-- Cloudflare Access protects `/admin`, `/admin.data`, and `/admin/*` with an
-  exact-email policy;
-- Worker version `86d9d84c-4550-49e9-8957-280b41422a6d` serves 100% of traffic;
-- public routes, Access redirects, code rendering, and desktop/mobile layouts
-  passed production smoke tests.
+- the Worker itself guards `/admin` with Google sign-in;
+- the Cloudflare Access application `Minimalist Portfolio Admin` is kept, but its
+  policy is `Bypass`, so it no longer asks for an email one-time code. To put the
+  code back in front of `/admin`, change that policy to `Allow` for the owner's
+  email. The application's AUD stays the same, so no deploy is needed;
+- pushing to `main` deploys through Workers Builds. Migrations do not run there:
+  apply them with `npm run db:migrate:remote` before pushing.
 
-Still pending: configure an independent scheduled export and perform the first
-authenticated editor smoke test after receiving an email one-time code.
+Still pending: configure an independent scheduled export.
 
 ## 1. Goal
 
@@ -97,26 +104,25 @@ known Markdown elements to the existing design-system components.
 
 ### 3.4 Authentication
 
-Cloudflare Access is the external authentication layer for `/admin` and all
-descendant paths. The Access policy must allow only the owner's exact email.
-React Router client navigation fetches `/admin.data` for the `/admin` document
-route, so that sibling data endpoint must be included explicitly in the Access
-application. Nested data endpoints such as `/admin/content/new.data` are
-already covered by `/admin/*`.
-The production application session duration is `720h` (30 days), Cloudflare
-Access's current maximum. This keeps the administrator signed in on the same
-browser until the token expires, the user logs out, or the browser clears the
-cookie. Changing this setting does not extend tokens that were already issued;
-the administrator must authenticate once more to receive the longer session.
+The owner signs in with Google on `/login`. Better Auth runs the OAuth flow
+without a database: there is one administrator, so the session is an encrypted,
+HTTP-only cookie that lasts 30 days and no user or session table exists.
 
-The Worker also validates `Cf-Access-Jwt-Assertion` using the Access issuer and
-application audience, then checks the normalized email against `ADMIN_EMAIL`.
-This second check protects the admin routes if traffic reaches the Worker
-through an alternate hostname or a future Access rule is misconfigured.
+- `app/lib/auth/google-auth.server.ts` rejects every Google account whose
+  verified email is not `ADMIN_EMAIL` before a session is created.
+- `requireAdmin` compares the session email with `ADMIN_EMAIL` again on every
+  request, so changing that secret takes effect immediately.
+- Only three auth routes are public: `/login`, `/logout`, and Better Auth's
+  callback `/api/auth/callback/google`. The rest of its HTTP API is not mounted.
+- There is no server-side session to delete. Signing out clears the cookies in
+  that browser; replacing `BETTER_AUTH_SECRET` signs every browser out.
 
-No public user/session table is introduced in the first release. If the product
-later needs public accounts, multiple author roles, or invitations, application
-authentication can be added without changing the content repository contract.
+`requireAdmin` also still accepts a valid Cloudflare Access JWT for the same
+email. While an Access application covers `/admin`, Access asks for its own
+sign-in first and Google is not needed; a `Bypass` policy, or removing the
+application, makes Google the only way in. The Access application must cover
+`/admin`, `/admin.data`, and `/admin/*`, because the wildcard alone covers
+neither the document route nor its sibling React Router data endpoint.
 
 ### 3.5 Mutation boundary
 
@@ -134,9 +140,9 @@ flowchart LR
   Reader[Public reader] --> Worker[React Router SSR Worker]
   Worker --> D1[(D1 content database)]
 
-  Admin[Owner] --> Access[Cloudflare Access]
-  Access --> AdminRoutes[/admin loaders and actions]
-  AdminRoutes --> Guard[JWT and email guard]
+  Admin[Owner] --> Login[Google sign-in]
+  Login --> AdminRoutes[/admin loaders and actions]
+  AdminRoutes --> Guard[Session and email guard]
   Guard --> D1
 
   AdminRoutes -. phase 2 .-> R2[(R2 media)]
@@ -228,7 +234,7 @@ The row update and revision insert run in one D1 batch.
 
 ### Public
 
-- `/` — latest published Blog entries.
+- `/` — introduction, latest published Blog entries, and the owner's sections.
 - `/blog` — published Blog list with a tag filter (`?tag=`).
 - `/blog/:slug` — published Blog detail.
 - `/inspiration` — titleless Inspiration timeline with text and tag filters.
@@ -237,6 +243,7 @@ The row update and revision insert run in one D1 batch.
 ### Admin
 
 - `/admin` — dashboard, content list, status controls, and permanent delete.
+- `/admin/home` — edit the home page, with a live preview and earlier versions.
 - `/admin/content/new?type=blog` — open the full Blog editor.
 - `/admin/content/new?type=inspiration` — open the minimal quick-thought editor.
 - `/admin/content/:id/edit` — edit, preview, publish, unpublish, and archive.
@@ -249,6 +256,12 @@ in the tag field, and Enter or comma commits a tag. Both editors use explicit `S
 Autosave is deferred until conflict handling and recovery behavior have proven
 stable.
 
+The home page is one JSON document (`app/lib/home/home-content.ts` holds its
+schema and the original text). Each save adds a row to `home_page_versions`, and
+the highest version is live. A save names the version it started from and is
+rejected when a newer one exists. Restoring saves the old text as a new version.
+The Writing list on the page is not part of the document.
+
 ## 8. Validation and Security
 
 - Validate content type, status, UUID, slug, title, summary, body size, related
@@ -258,13 +271,16 @@ stable.
 - Require Blog titles while forcing Inspiration titles and summaries to empty.
 - Limit each entry to 20 explicit related tags.
 - Require non-empty body content before publishing either type.
-- Verify Access JWT signature, issuer, audience, and exact administrator email.
+- Accept only a Google session, or an Access JWT with a valid signature, issuer,
+  and audience, for the exact administrator email.
+- Accept only `http`, `https`, `mailto`, and same-site links on the home page.
+- Return only to paths under `/admin` after signing in.
 - Require same-origin mutation requests.
-- Never trust a submitted editor email; derive it from the verified JWT.
+- Never trust a submitted editor email; derive it from the verified identity.
 - Do not execute raw HTML, JSX, imports, or scripts from stored content.
 - Set admin and preview responses to `Cache-Control: no-store`.
 - Keep public readers unable to query draft or archived rows by ID or slug.
-- Keep secrets and Access audience values out of Git.
+- Keep secrets out of Git.
 
 Local admin bypass is allowed only when both conditions hold:
 
@@ -351,8 +367,8 @@ and verify article counts and slugs.
 ## 13. Acceptance Criteria
 
 - A public visitor cannot load any admin route.
-- A valid Access token for a non-owner email is rejected by the Worker.
-- A request that bypasses Access still cannot perform an admin action.
+- A Google account or Access token with a non-owner email is rejected by the
+  Worker.
 - A draft never appears on public lists or public slug routes.
 - Publishing becomes visible without rebuilding or deploying the Worker.
 - A stale editor version receives a conflict instead of overwriting content.
@@ -373,26 +389,31 @@ Repository configuration:
 - migration directory: `migrations`;
 - non-secret variable: `CF_ACCESS_TEAM_DOMAIN`;
 - non-secret variable: `CF_ACCESS_AUD`;
-- secret: `ADMIN_EMAIL`;
+- secrets: `ADMIN_EMAIL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
+  `BETTER_AUTH_SECRET`;
 - local-only variable: `ADMIN_DEV_BYPASS=true` in `.dev.vars`.
 
 Cloudflare dashboard configuration:
 
 - create the production D1 database and copy its ID into `wrangler.jsonc`;
-- create an Access self-hosted application covering `/admin`, `/admin.data`,
-  and `/admin/*` (the wildcard alone covers neither the parent document route
-  nor its sibling React Router data endpoint);
-- create one Allow policy matching the owner's exact email;
-- enable the selected identity provider or one-time PIN;
-- set the application session duration to `720h` (30 days);
+- apply new D1 migrations before the release that needs them; a push to `main`
+  deploys the Worker but does not migrate the database;
 - verify both authenticated and unauthenticated behavior before publishing the
   first online edit.
+
+Google Cloud configuration:
+
+- create a Web application OAuth client whose redirect URIs are
+  `https://blog.codertony.com/api/auth/callback/google` and
+  `http://localhost:5173/api/auth/callback/google`.
 
 References:
 
 - [D1 getting started and bindings](https://developers.cloudflare.com/d1/get-started/)
 - [D1 Worker Binding API](https://developers.cloudflare.com/d1/worker-api/)
 - [D1 migrations](https://developers.cloudflare.com/d1/reference/migrations/)
+- [Better Auth stateless sessions](https://www.better-auth.com/docs/concepts/session-management)
+- [Better Auth Google provider](https://www.better-auth.com/docs/authentication/google)
 - [Cloudflare Access application paths](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/app-paths/)
 - [Cloudflare Access session management](https://developers.cloudflare.com/cloudflare-one/access-controls/access-settings/session-management/)
 - [Cloudflare Access JWT validation](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/)

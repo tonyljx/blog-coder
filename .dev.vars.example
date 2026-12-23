@@ -1,8 +1,15 @@
 # Copy this file to .dev.vars for local admin development only.
 # Never configure ADMIN_DEV_BYPASS in the production Worker.
+# Set it to false to try the Google sign-in locally.
 ADMIN_DEV_BYPASS=true
 
-# Production values are configured as Worker variables/secrets.
+# In production these are Worker secrets (npx wrangler secret put <name>).
+ADMIN_EMAIL=you@example.com
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+# openssl rand -base64 32
+BETTER_AUTH_SECRET=
+
+# Only for a hostname that Cloudflare Access protects.
 CF_ACCESS_TEAM_DOMAIN=https://your-team.cloudflareaccess.com
 CF_ACCESS_AUD=replace-with-access-application-audience
-ADMIN_EMAIL=you@example.com

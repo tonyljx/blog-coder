@@ -9,6 +9,7 @@ import {
   IconSend,
 } from "@tabler/icons-react";
 import { Form, Link, useNavigation } from "react-router";
+import { FieldError, inputClassName } from "~/components/admin/field";
 import { TagField } from "~/components/admin/tag-field";
 import { MarkdownContent } from "~/components/markdown-content";
 import type { ContentFieldErrors } from "~/lib/content/content-validation";
@@ -27,14 +28,6 @@ type EditorValues = {
   tags: ContentTag[];
   type: ContentType;
 };
-
-const inputClassName =
-  "border-input bg-background text-foreground focus:border-foreground/40 focus:ring-foreground/10 w-full rounded-md border px-3 py-2 text-sm outline-none transition focus:ring-2";
-
-function FieldError({ message }: { message?: string }) {
-  if (!message) return null;
-  return <p className="text-destructive mt-1 text-xs">{message}</p>;
-}
 
 export function ContentEditorForm({
   availableTags = [],

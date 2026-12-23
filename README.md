@@ -36,7 +36,7 @@ app/
 ├── app.css               # Tailwind v4 入口 + 设计令牌（含暗色变量）
 ├── entry.server.tsx      # SSR 渲染入口
 ├── routes/               # 页面：home / blog / blog-detail / tweets / inspiration（flashcards 已隐藏，见 routes.ts）
-├── components/           # UI 组件：navbar、footer、work、companies、work-with-me 等
+├── components/           # UI 组件：navbar、footer、home-content（首页各栏）、admin（后台表单）等
 └── lib/                  # 工具与数据：content（D1 内容读写）、theme、utils、format-post-date
 workers/app.ts            # Cloudflare Workers 请求处理入口
 wrangler.jsonc            # Cloudflare 部署配置
@@ -58,7 +58,26 @@ npm run build                # 生产构建，产出 build/client 与 build/serv
 ```
 
 本地 `/admin` 仅在 `.dev.vars` 同时设置 `ADMIN_DEV_BYPASS=true` 且请求来自
-`localhost` / `127.0.0.1` 时绕过 Cloudflare Access。不要把这个变量配置到生产环境。
+`localhost` / `127.0.0.1` 时免登录。不要把这个变量配置到生产环境。
+
+### 后台登录
+
+`/admin` 用 Google 登录，只有邮箱等于 `ADMIN_EMAIL` 的账号能进。登录信息加密保存在 cookie 里，
+30 天有效，不建用户表。需要四个 secret（本地写进 `.dev.vars`，生产用 `npx wrangler secret put <名字>`）：
+
+- `ADMIN_EMAIL`：管理员的 Google 邮箱；
+- `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`：Google Cloud 的 OAuth client。目前和 backlink-magic
+  的本地/预发环境共用一个，换 secret 时要一起换；
+- `BETTER_AUTH_SECRET`：用 `openssl rand -base64 32` 生成。换掉它，所有已登录的浏览器都会退出。
+
+OAuth client 的 Authorized redirect URIs 里要有：
+
+```text
+https://blog.codertony.com/api/auth/callback/google
+http://localhost:5173/api/auth/callback/google
+```
+
+想在本地试 Google 登录，先把 `.dev.vars` 里的 `ADMIN_DEV_BYPASS` 删掉或改成 `false`。
 
 ## 部署到 Cloudflare Workers
 
@@ -76,6 +95,9 @@ npm run deploy     # 构建并部署到 Cloudflare Workers
 `content/blog/*` 和 `content/inspirations/*` 是迁移前的旧内容源。运行
 `npm run db:import:local` 会把它们一次性导入本地 D1；导入器默认不会覆盖数据库已有记录，
 只有显式传入 `--force` 才会更新。完成生产迁移后，不应继续同时编辑本地文件和 D1。
+
+首页的标题、简介、搜索描述和各个栏目在 `/admin/home` 修改，保存后立即生效，旧版本可以恢复。
+还没保存过时，首页显示 `app/lib/home/home-content.ts` 里的默认内容。
 
 文章里可以直接写带语言标记的代码块：
 
@@ -98,5 +120,5 @@ npm run db:import:remote
 
 ## 内容平台演进
 
-在线写作后台、Cloudflare Access 鉴权、D1 内容模型和现有 MDX 迁移方案见
+在线写作后台、登录鉴权、D1 内容模型和现有 MDX 迁移方案见
 [`docs/content-platform-architecture.md`](docs/content-platform-architecture.md)。
