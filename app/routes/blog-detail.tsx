@@ -60,7 +60,7 @@ export default function BlogDetail({ loaderData }: Route.ComponentProps) {
       {/* The outline floats in the margin so it never pushes the text aside. */}
       <TableOfContents
         key={post.slug}
-        className="fixed top-1/2 right-1 z-20 hidden -translate-y-1/2 min-[44rem]:block xl:right-auto xl:left-[calc(50%+21.75rem)] print:hidden"
+        className="fixed top-24 right-1 z-20 hidden min-[44rem]:block min-[70rem]:right-auto min-[70rem]:left-[calc(50%+21.75rem)] print:hidden"
       />
     </Container>
   );

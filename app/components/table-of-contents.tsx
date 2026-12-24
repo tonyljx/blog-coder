@@ -48,9 +48,42 @@ function collectHeadings(selector: string): TocItem[] {
   });
 }
 
+function OutlineLinks({
+  items,
+  activeId,
+  onSelect,
+}: {
+  items: TocItem[];
+  activeId?: string;
+  onSelect: (event: MouseEvent, id: string) => void;
+}) {
+  return items.map((item) => {
+    const isActive = item.id === activeId;
+    return (
+      <li key={item.id}>
+        <a
+          href={`#${item.id}`}
+          aria-current={isActive ? "location" : undefined}
+          onClick={(event) => onSelect(event, item.id)}
+          className={cn(
+            "hover:bg-foreground/5 block rounded-md py-1.5 pr-3 leading-5 transition-colors",
+            LINK_INDENTS[item.level],
+            isActive
+              ? "text-link font-medium"
+              : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {item.text}
+        </a>
+      </li>
+    );
+  });
+}
+
 /**
- * Floating outline: a column of ticks beside the article that unfolds into the
- * full list on hover, tap or keyboard.
+ * Outline fixed at the top right of the article. Where the margin has room
+ * (70rem and up) the full list is always shown; on narrower screens it is a
+ * column of ticks that unfolds on hover, tap or keyboard.
  */
 export function TableOfContents({
   className,
@@ -65,6 +98,7 @@ export function TableOfContents({
   const navRef = useRef<HTMLElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLUListElement>(null);
+  const pinnedRef = useRef<HTMLUListElement>(null);
   const closeTimer = useRef<number>(undefined);
 
   useEffect(() => {
@@ -143,6 +177,18 @@ export function TableOfContents({
 
   useEffect(() => () => window.clearTimeout(closeTimer.current), []);
 
+  useEffect(() => {
+    // Keep the current section in view when the pinned list is taller than the screen.
+    const list = pinnedRef.current;
+    const active = list?.querySelector<HTMLElement>("[aria-current]");
+    if (!list || !active) return;
+    const top = active.offsetTop;
+    const bottom = top + active.offsetHeight;
+    if (top < list.scrollTop || bottom > list.scrollTop + list.clientHeight) {
+      list.scrollTop = top - (list.clientHeight - active.offsetHeight) / 2;
+    }
+  }, [activeId]);
+
   if (items.length < 2) return null;
 
   function goTo(event: MouseEvent, id: string) {
@@ -178,6 +224,13 @@ export function TableOfContents({
         }
       }}
     >
+      <ul
+        ref={pinnedRef}
+        className="relative hidden max-h-[calc(100vh-8rem)] w-[min(15rem,calc(50vw-22.75rem))] overflow-y-auto overscroll-contain text-sm min-[70rem]:block"
+      >
+        <OutlineLinks items={items} activeId={activeId} onSelect={goTo} />
+      </ul>
+
       <button
         ref={buttonRef}
         type="button"
@@ -188,7 +241,7 @@ export function TableOfContents({
           setIsOpen((open) => (event.detail === 0 ? !open : true))
         }
         className={cn(
-          "flex max-h-[60vh] flex-col items-end rounded-md px-3 py-2 transition-opacity duration-150 xl:items-start",
+          "flex max-h-[60vh] flex-col items-end rounded-md px-3 py-2 transition-opacity duration-150 min-[70rem]:hidden",
           isOpen && "opacity-0",
         )}
       >
@@ -212,31 +265,11 @@ export function TableOfContents({
       <ul
         ref={panelRef}
         className={cn(
-          "bg-popover absolute top-1/2 right-0 max-h-[70vh] w-64 origin-right -translate-y-1/2 overflow-y-auto overscroll-contain border-border rounded-xl border p-2 text-sm shadow-[0_8px_30px_rgb(0_0_0/0.08)] transition-[opacity,scale,visibility] duration-150 ease-out motion-reduce:transition-none xl:right-auto xl:left-0 xl:origin-left",
+          "bg-popover absolute top-0 right-0 max-h-[70vh] w-64 origin-top-right overflow-y-auto overscroll-contain border-border rounded-xl border p-2 text-sm shadow-[0_8px_30px_rgb(0_0_0/0.08)] transition-[opacity,scale,visibility] duration-150 ease-out motion-reduce:transition-none min-[70rem]:hidden",
           isOpen ? "visible scale-100 opacity-100" : "invisible scale-[0.97] opacity-0",
         )}
       >
-        {items.map((item) => {
-          const isActive = item.id === activeId;
-          return (
-            <li key={item.id}>
-              <a
-                href={`#${item.id}`}
-                aria-current={isActive ? "location" : undefined}
-                onClick={(event) => goTo(event, item.id)}
-                className={cn(
-                  "hover:bg-foreground/5 block rounded-md py-1.5 pr-3 leading-5 transition-colors",
-                  LINK_INDENTS[item.level],
-                  isActive
-                    ? "text-foreground font-medium"
-                    : "text-foreground/60 hover:text-foreground",
-                )}
-              >
-                {item.text}
-              </a>
-            </li>
-          );
-        })}
+        <OutlineLinks items={items} activeId={activeId} onSelect={goTo} />
       </ul>
     </nav>
   );
