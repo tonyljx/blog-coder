@@ -4,6 +4,7 @@ import type {
 } from "react";
 import { Link } from "react-router";
 import type { MDXComponents } from "mdx/types";
+import { CopyableCode } from "~/components/copyable-code";
 import { HighlightedCodeBlock } from "~/components/highlighted-code-block";
 import { MermaidDiagram } from "~/components/mermaid-diagram";
 import { cn } from "~/lib/utils";
@@ -166,24 +167,28 @@ export const mdxComponents: MDXComponents = {
 
     if (language) {
       return (
-        <HighlightedCodeBlock
-          className={className}
-          code={code}
-          language={language}
-        />
+        <CopyableCode code={code}>
+          <HighlightedCodeBlock
+            className={className}
+            code={code}
+            language={language}
+          />
+        </CopyableCode>
       );
     }
 
     return (
-      <pre
-        className={cn(
-          "border-border overflow-x-auto rounded-lg border bg-[var(--shiki-background)] p-4 text-[0.8125rem] leading-[1.7]",
-          className,
-        )}
-        {...props}
-      >
-        {children}
-      </pre>
+      <CopyableCode code={code}>
+        <pre
+          className={cn(
+            "border-border overflow-x-auto rounded-lg border bg-[var(--shiki-background)] p-4 text-[0.8125rem] leading-[1.7]",
+            className,
+          )}
+          {...props}
+        >
+          {children}
+        </pre>
+      </CopyableCode>
     );
   },
   hr: ({ className, ...props }) => (
