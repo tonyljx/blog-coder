@@ -120,6 +120,14 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
           icon: "",
           note: "React, Go",
         },
+        {
+          title: "RouteCheck",
+          description:
+            "macOS Claude 专用线路检查与低侵入管控工具，附 DMG 安装包和新机一键配置。",
+          href: "/blog/routecheck-claude-network-guard",
+          icon: "claude",
+          note: "SwiftUI, macOS",
+        },
       ],
     },
     {

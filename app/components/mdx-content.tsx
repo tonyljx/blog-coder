@@ -9,7 +9,7 @@ import { MermaidDiagram } from "~/components/mermaid-diagram";
 import { cn } from "~/lib/utils";
 
 function isInternalLink(href?: string) {
-  return Boolean(href?.startsWith("/"));
+  return Boolean(href?.startsWith("/") && !href.startsWith("/downloads/"));
 }
 
 function MdxLink({
