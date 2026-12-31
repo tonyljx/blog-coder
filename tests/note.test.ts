@@ -1,4 +1,6 @@
+import { strFromU8, unzipSync } from "fflate/browser";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createNoteArchive } from "../app/lib/note/note-archive";
 import { noteFileName, shareBatches } from "../app/lib/note/note-options";
 import { getNoteTexts, markdownToPlainText } from "../app/lib/note/note-text";
 import { loader as imageLoader } from "../app/routes/admin-image";
@@ -73,6 +75,31 @@ describe("note pictures", () => {
       [1, 10],
       [11, 2],
     ]);
+  });
+});
+
+describe("note archive", () => {
+  it("holds every picture unchanged and one file with the texts", async () => {
+    const pictures = [1, 2].map(
+      (value) => new File([new Uint8Array([value, 255])], `year-0${value}.png`),
+    );
+    const archive = await createNoteArchive(pictures, [
+      { label: "标题", value: "年终总结" },
+      { label: "配文", value: "摘要\n\n#随笔" },
+    ]);
+    const files = unzipSync(new Uint8Array(await archive.arrayBuffer()));
+
+    expect(Object.keys(files)).toEqual([
+      "year-01.png",
+      "year-02.png",
+      "文字.txt",
+    ]);
+    expect([...files["year-02.png"]]).toEqual([2, 255]);
+    // Decoding drops the byte order mark, so check its bytes.
+    expect([...files["文字.txt"].slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    expect(strFromU8(files["文字.txt"])).toBe(
+      "【标题】\n年终总结\n\n【配文】\n摘要\n\n#随笔\n",
+    );
   });
 });
 

@@ -22,7 +22,7 @@
 - **主页**：自我介绍、最近 5 篇文章、Things I do、工具与技术栈、Work with me。
 - **博客**：`/blog` 列表页 + `/blog/:slug` 详情页。文章通过服务端 `loader` 加载，未知 slug 会返回 404。
 - **代码块**：Markdown 代码围栏通过 Shiki 高亮，Mermaid 图和代码都跟随 light/dark 主题。
-- **复制为锤子便签**：`/admin` 文章列表和编辑页的入口，把文章按 3:4 分页画成 1080×1440 的便签图，可以逐张复制、全部保存，手机上直接分享到小红书 / 抖音；标题、配文和纯文字全文也能一键复制。样式在 `app/lib/note/note-card.css`，图片经 `/admin/image` 转成同源后才能导出。
+- **复制为锤子便签**：`/admin` 文章列表和编辑页的入口，把文章按 3:4 分页画成 1080×1440 的便签图，可以逐张复制、全部保存，或者连同文字一起下载成一个压缩包，手机上直接分享到小红书 / 抖音；标题、配文和纯文字全文也能一键复制。样式在 `app/lib/note/note-card.css`，图片经 `/admin/image` 转成同源后才能导出。
 - **导航**：当前路由加深加粗；`/inspiration` 是可搜索的短笔记，Tweets 目前为占位页。
 - **SSR**：所有页面服务端渲染，首屏直出 HTML，利于 SEO。
 - **Logo 来源**：工具和技术栈 logo 选自 [SVGL](https://svgl.app/)，并以内联 React SVG 组件放在 `app/components/icons/tech-stack.tsx`。

@@ -3,6 +3,7 @@ import {
   IconCheck,
   IconCopy,
   IconDownload,
+  IconFileZip,
   IconShare2,
   IconX,
 } from "@tabler/icons-react";
@@ -17,6 +18,7 @@ import {
 } from "~/lib/auth/admin-auth.server";
 import { getContentRepository } from "~/lib/content/content-repository.server";
 import { formatPostDate } from "~/lib/format-post-date";
+import { createNoteArchive } from "~/lib/note/note-archive";
 import {
   NOTE_FONT_SIZES,
   type NoteFontSize,
@@ -84,10 +86,10 @@ const primaryButtonClassName = cn(
   "bg-primary text-primary-foreground hover:bg-primary/90 border-transparent",
 );
 
-function savePicture({ file, url }: Picture) {
+function saveFile(url: string, name: string) {
   const link = document.createElement("a");
   link.href = url;
-  link.download = file.name;
+  link.download = name;
   link.click();
 }
 
@@ -232,11 +234,22 @@ export default function AdminContentNotes({ loaderData }: Route.ComponentProps) 
   async function saveAll() {
     setIsSaving(true);
     for (const picture of pictures) {
-      savePicture(picture);
+      saveFile(picture.url, picture.file.name);
       // Browsers drop downloads that start at the same moment.
       await new Promise((resolve) => setTimeout(resolve, 300));
     }
     setIsSaving(false);
+  }
+
+  async function downloadArchive() {
+    const archive = await createNoteArchive(
+      pictures.map(({ file }) => file),
+      texts,
+    );
+    const url = URL.createObjectURL(archive);
+    saveFile(url, `${note.slug}.zip`);
+    // Safari still reads the URL after the click returns.
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
   }
 
   return (
@@ -297,12 +310,21 @@ export default function AdminContentNotes({ loaderData }: Route.ComponentProps) 
             {isReady ? <ShareButtons pictures={pictures} /> : null}
             <button
               type="button"
-              className={primaryButtonClassName}
+              className={buttonClassName}
               disabled={!isReady || isSaving}
               onClick={saveAll}
             >
               <IconDownload aria-hidden className="size-4" stroke={1.8} />
               {isSaving ? "正在保存…" : "全部保存"}
+            </button>
+            <button
+              type="button"
+              className={primaryButtonClassName}
+              disabled={!isReady}
+              onClick={downloadArchive}
+            >
+              <IconFileZip aria-hidden className="size-4" stroke={1.8} />
+              下载压缩包
             </button>
           </div>
         </div>
@@ -347,7 +369,7 @@ export default function AdminContentNotes({ loaderData }: Route.ComponentProps) 
                 <button
                   type="button"
                   className={buttonClassName}
-                  onClick={() => savePicture(picture)}
+                  onClick={() => saveFile(picture.url, picture.file.name)}
                 >
                   <IconDownload aria-hidden className="size-4" stroke={1.8} />
                   保存
