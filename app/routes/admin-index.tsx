@@ -5,6 +5,7 @@ import {
   IconEyeOff,
   IconFilePencil,
   IconHash,
+  IconNote,
   IconPencil,
   IconRestore,
   IconTrash,
@@ -153,7 +154,7 @@ function inspirationPreview(markdown: string) {
 }
 
 const contentGridClassName =
-  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 lg:grid-cols-[minmax(18rem,1fr)_8rem_7.5rem_9rem_8rem]";
+  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 lg:grid-cols-[minmax(18rem,1fr)_8rem_7.5rem_9rem_10.5rem]";
 
 export default function AdminIndex({ actionData, loaderData }: Route.ComponentProps) {
   const published = loaderData.items.filter((item) => item.status === "published").length;
@@ -301,7 +302,7 @@ export default function AdminIndex({ actionData, loaderData }: Route.ComponentPr
                     <span className="text-foreground/45 font-mono text-xs lg:text-right">
                       {formatAdminDate(item.updatedAt)}
                     </span>
-                    <div className="flex w-32 items-center justify-end gap-1 justify-self-end">
+                    <div className="flex w-42 items-center justify-end gap-1 justify-self-end">
                       <Link
                         to={`/admin/content/${item.id}/edit`}
                         viewTransition
@@ -310,6 +311,15 @@ export default function AdminIndex({ actionData, loaderData }: Route.ComponentPr
                         className="text-foreground/45 hover:bg-muted hover:text-foreground focus-visible:ring-foreground/20 inline-flex size-9 items-center justify-center rounded-md outline-none transition-colors focus-visible:ring-2"
                       >
                         <IconPencil aria-hidden className="size-4" stroke={1.8} />
+                      </Link>
+                      <Link
+                        to={`/admin/content/${item.id}/notes`}
+                        viewTransition
+                        aria-label={`复制为锤子便签：${itemLabel}`}
+                        title="复制为锤子便签"
+                        className="text-foreground/45 hover:bg-muted hover:text-foreground focus-visible:ring-foreground/20 inline-flex size-9 items-center justify-center rounded-md outline-none transition-colors focus-visible:ring-2"
+                      >
+                        <IconNote aria-hidden className="size-4" stroke={1.8} />
                       </Link>
                       {item.status === "published" ? (
                         <Form method="post">

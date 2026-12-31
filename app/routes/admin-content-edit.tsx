@@ -179,15 +179,25 @@ export default function AdminContentEdit({ actionData, loaderData }: Route.Compo
             {item.type === "inspiration" ? "Edit inspiration" : "Edit content"}
           </h1>
         </div>
-        {item.status === "published" ? (
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+          {/* A new tab, so edits that are not saved yet stay here. */}
           <Link
-            to={publicPath}
+            to={`/admin/content/${item.id}/notes`}
             target="_blank"
-            className="text-foreground/55 hover:text-foreground text-sm"
+            className="text-foreground/55 hover:text-foreground"
           >
-            View published page ↗
+            复制为锤子便签 ↗
           </Link>
-        ) : null}
+          {item.status === "published" ? (
+            <Link
+              to={publicPath}
+              target="_blank"
+              className="text-foreground/55 hover:text-foreground"
+            >
+              View published page ↗
+            </Link>
+          ) : null}
+        </div>
       </div>
 
       {saved ? (

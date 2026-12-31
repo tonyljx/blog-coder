@@ -13,10 +13,12 @@ export default [
   route("login", "routes/login.tsx"),
   route("logout", "routes/logout.ts"),
   route("api/auth/callback/google", "routes/google-callback.ts"),
+  route("admin/image", "routes/admin-image.ts"),
   route("admin", "routes/admin-layout.tsx", [
     index("routes/admin-index.tsx"),
     route("home", "routes/admin-home.tsx"),
     route("content/new", "routes/admin-content-new.tsx"),
     route("content/:id/edit", "routes/admin-content-edit.tsx"),
+    route("content/:id/notes", "routes/admin-content-notes.tsx"),
   ]),
 ] satisfies RouteConfig;

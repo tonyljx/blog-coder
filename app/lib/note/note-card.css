@@ -1,0 +1,147 @@
+/* Drawn inside a shadow root and an SVG, so nothing from app.css applies here. */
+.note-card {
+  position: relative;
+  box-sizing: border-box;
+  width: var(--note-width);
+  height: var(--note-height);
+  overflow: hidden;
+  background: #fffdf6;
+  color: #5f5147;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    "Noto Sans CJK SC", "Noto Sans SC", sans-serif;
+  font-size: var(--note-font-size);
+  font-weight: 400;
+  line-height: 1.8;
+  text-align: start;
+  overflow-wrap: anywhere;
+  -webkit-font-smoothing: antialiased;
+}
+.note-card *,
+.note-card *::after {
+  box-sizing: border-box;
+}
+.note-frame {
+  position: absolute;
+  inset: 14px;
+  border: 1px solid #e9dfcd;
+}
+.note-frame::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px solid #f2ebdd;
+}
+.note-window {
+  position: absolute;
+  top: 46px;
+  left: 44px;
+  width: var(--note-column);
+  height: var(--note-column-height);
+  overflow: hidden;
+}
+/* Each column is one picture; the browser decides where the text breaks. */
+.note-flow {
+  width: var(--note-column);
+  height: var(--note-column-height);
+  column-width: var(--note-column);
+  column-gap: var(--note-gap);
+  column-fill: auto;
+  orphans: 2;
+  widows: 2;
+}
+.note-footer {
+  position: absolute;
+  right: 44px;
+  bottom: 32px;
+  left: 44px;
+  display: flex;
+  justify-content: space-between;
+  color: #a8937a;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.note-header {
+  margin: 0 0 1.3em;
+  padding: 0 0 1em;
+  border-bottom: 1px solid #e9dfcd;
+}
+.note-title {
+  margin: 0;
+  color: #453930;
+  font-size: 1.6em;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.note-date {
+  margin: 0.5em 0 0;
+  color: #a8937a;
+  font-size: 0.74em;
+  line-height: 1.5;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  margin: 1.3em 0 0.6em;
+  color: #453930;
+  font-weight: 600;
+  line-height: 1.5;
+  break-after: avoid;
+  break-inside: avoid;
+}
+h1, h2 { font-size: 1.26em; }
+h3 { font-size: 1.08em; }
+h4, h5, h6 { font-size: 1em; }
+h2 + h3 { margin-top: 0.6em; }
+
+p, ul, ol, blockquote, pre, table, figure { margin: 0 0 0.85em; }
+ul, ol { padding: 0 0 0 1.4em; }
+li { margin: 0 0 0.35em; }
+li > p { margin: 0 0 0.35em; }
+li > ul, li > ol { margin: 0.35em 0 0; }
+li::marker { color: #b8976f; }
+
+strong { color: #453930; font-weight: 600; }
+a { color: #a17a4c; text-decoration: none; }
+hr { margin: 1.4em 0; border: 0; border-top: 1px solid #e9dfcd; }
+blockquote {
+  padding: 0 0 0 0.9em;
+  border-left: 3px solid #e2d3ba;
+  color: #7a6955;
+}
+blockquote > :last-child { margin-bottom: 0; }
+
+code {
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: #f5eedf;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.84em;
+}
+pre {
+  padding: 0.9em 1em;
+  border-radius: 6px;
+  background: #f5eedf;
+  font-size: 0.8em;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.note-keep { break-inside: avoid; }
+pre code { padding: 0; background: none; font-size: 1em; }
+
+table { width: 100%; border-collapse: collapse; font-size: 0.8em; line-height: 1.6; }
+tr { break-inside: avoid; }
+th, td {
+  padding: 0.5em 0.6em;
+  border-bottom: 1px solid #e9dfcd;
+  text-align: left;
+  vertical-align: top;
+}
+th { color: #453930; font-weight: 600; }
+
+img, .note-diagram { display: block; break-inside: avoid; }
+img { margin: 0 auto; border-radius: 4px; }
+.note-diagram > svg { display: block; margin: 0 auto; }
+.note-missing { color: #a8937a; }
+.note-flow > :last-child { margin-bottom: 0; }
